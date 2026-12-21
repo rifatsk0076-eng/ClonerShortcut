@@ -60,10 +60,10 @@ jobs:
 
               defaultConfig {
                   applicationId = "com.example.clonershortcut"
-                  minSdk = 24
+                  minSdk = 26
                   targetSdk = 34
-                  versionCode = 1
-                  versionName = "1.0"
+                  versionCode = 2
+                  versionName = "2.0"
               }
 
               buildTypes {
@@ -95,11 +95,14 @@ jobs:
               android:viewportWidth="24"
               android:viewportHeight="24">
               <path
-                  android:fillColor="#1976D2"
+                  android:fillColor="#4F46E5"
                   android:pathData="M0,0h24v24h-24z" />
               <path
+                  android:fillColor="#38BDF8"
+                  android:pathData="M4,12a8,8 0 1,0 16,0a8,8 0 1,0 -16,0" />
+              <path
                   android:fillColor="#FFFFFF"
-                  android:pathData="M14,5v4C7,10 4,15 3,20c2.5,-3.5 6,-5.1 11,-5.1V19l7,-7l-7,-7z" />
+                  android:pathData="M13,7v3c-4.5,0.6 -7,3.5 -8,7c2,-2.2 4.5,-3.2 8,-3.2V17l6,-5l-6,-5z" />
           </vector>
           EOF
 
@@ -123,16 +126,24 @@ jobs:
                   tools:ignore="QueryAllPackagesPermission" />
               <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
 
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.LAUNCHER" />
+                  </intent>
+              </queries>
+
               <application
                   android:allowBackup="true"
                   android:icon="@drawable/ic_app"
                   android:label="Cloner Shortcut"
                   android:supportsRtl="true"
-                  android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
+                  android:theme="@style/Theme.AppCompat.NoActionBar">
 
                   <activity
                       android:name=".MainActivity"
-                      android:exported="true">
+                      android:exported="true"
+                      android:launchMode="singleTask">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -163,33 +174,125 @@ jobs:
           </manifest>
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/example/clonershortcut/AutoTapState.kt
+          cat << 'EOF' > app/src/main/java/com/example/clonershortcut/Models.kt
           package com.example.clonershortcut
 
-          object AutoTapState {
-              @Volatile var targetPackage: String? = null
-              @Volatile var targetAppName: String? = null
-              @Volatile var expireAt: Long = 0L
+          import org.json.JSONArray
+          import org.json.JSONObject
 
-              fun setTask(pkg: String, appName: String, timeoutMs: Long = 12_000L) {
-                  targetPackage = pkg
-                  targetAppName = appName.trim()
-                  expireAt = System.currentTimeMillis() + timeoutMs
-              }
+          data class TapStep(
+              val text: String,
+              val x: Int,
+              val y: Int,
+              val delayMs: Long = 1400L
+          )
 
-              fun isActive(): Boolean {
-                  if (targetPackage == null || targetAppName.isNullOrEmpty()) return false
-                  if (System.currentTimeMillis() > expireAt) {
-                      clear()
-                      return false
+          data class SavedShortcut(
+              val id: String,
+              val title: String,
+              val targetPackage: String,
+              val targetAppLabel: String,
+              val steps: List<TapStep>
+          )
+
+          object JsonCodec {
+              fun stepsToJson(steps: List<TapStep>): String {
+                  val arr = JSONArray()
+                  for (s in steps) {
+                      arr.put(JSONObject().apply {
+                          put("text", s.text)
+                          put("x", s.x)
+                          put("y", s.y)
+                          put("delayMs", s.delayMs)
+                      })
                   }
-                  return true
+                  return arr.toString()
               }
 
-              fun clear() {
-                  targetPackage = null
-                  targetAppName = null
-                  expireAt = 0L
+              fun stepsFromJson(raw: String?): List<TapStep> {
+                  if (raw.isNullOrBlank()) return emptyList()
+                  val result = mutableListOf<TapStep>()
+                  try {
+                      val arr = JSONArray(raw)
+                      for (i in 0 until arr.length()) {
+                          val o = arr.getJSONObject(i)
+                          result.add(
+                              TapStep(
+                                  text = o.optString("text", ""),
+                                  x = o.optInt("x", 0),
+                                  y = o.optInt("y", 0),
+                                  delayMs = o.optLong("delayMs", 1400L)
+                              )
+                          )
+                      }
+                  } catch (_: Exception) {
+                  }
+                  return result
+              }
+
+              fun shortcutsToJson(list: List<SavedShortcut>): String {
+                  val arr = JSONArray()
+                  for (item in list) {
+                      arr.put(JSONObject().apply {
+                          put("id", item.id)
+                          put("title", item.title)
+                          put("targetPackage", item.targetPackage)
+                          put("targetAppLabel", item.targetAppLabel)
+                          put("steps", JSONArray(stepsToJson(item.steps)))
+                      })
+                  }
+                  return arr.toString()
+              }
+
+              fun shortcutsFromJson(raw: String?): MutableList<SavedShortcut> {
+                  val list = mutableListOf<SavedShortcut>()
+                  if (raw.isNullOrBlank()) return list
+                  try {
+                      val arr = JSONArray(raw)
+                      for (i in 0 until arr.length()) {
+                          val o = arr.getJSONObject(i)
+                          val stepsArr = o.optJSONArray("steps")?.toString() ?: "[]"
+                          list.add(
+                              SavedShortcut(
+                                  id = o.optString("id"),
+                                  title = o.optString("title"),
+                                  targetPackage = o.optString("targetPackage"),
+                                  targetAppLabel = o.optString("targetAppLabel"),
+                                  steps = stepsFromJson(stepsArr)
+                              )
+                          )
+                      }
+                  } catch (_: Exception) {
+                  }
+                  return list
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/clonershortcut/ShortcutStore.kt
+          package com.example.clonershortcut
+
+          import android.content.Context
+
+          object ShortcutStore {
+              private const val PREF_NAME = "cloner_shortcut_prefs"
+              private const val KEY_SHORTCUTS = "saved_shortcuts_v2"
+
+              @Volatile var pendingSteps: List<TapStep>? = null
+              @Volatile var pendingAutoTitle: String? = null
+
+              fun saveShortcuts(context: Context, list: List<SavedShortcut>) {
+                  val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                  prefs.edit().putString(KEY_SHORTCUTS, JsonCodec.shortcutsToJson(list)).apply()
+              }
+
+              fun loadShortcuts(context: Context): MutableList<SavedShortcut> {
+                  val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                  return JsonCodec.shortcutsFromJson(prefs.getString(KEY_SHORTCUTS, null))
+              }
+
+              fun findById(context: Context, id: String): SavedShortcut? {
+                  return loadShortcuts(context).firstOrNull { it.id == id }
               }
           }
           EOF
@@ -199,91 +302,439 @@ jobs:
 
           import android.accessibilityservice.AccessibilityService
           import android.accessibilityservice.GestureDescription
-          import android.graphics.Path
-          import android.graphics.Rect
+          import android.content.Context
+          import android.content.Intent
+          import android.graphics.*
+          import android.graphics.drawable.GradientDrawable
           import android.os.Handler
           import android.os.Looper
+          import android.view.Gravity
+          import android.view.MotionEvent
+          import android.view.View
+          import android.view.WindowManager
           import android.view.accessibility.AccessibilityEvent
           import android.view.accessibility.AccessibilityNodeInfo
+          import android.widget.LinearLayout
+          import android.widget.TextView
+          import android.widget.Toast
 
           class ClonerAccessibilityService : AccessibilityService() {
 
               companion object {
-                  var instance: ClonerAccessibilityService? = null
+                  @Volatile var instance: ClonerAccessibilityService? = null
               }
 
               private val handler = Handler(Looper.getMainLooper())
-              private var scrollCount = 0
-              private var lastScrollTime = 0L
+              private var windowManager: WindowManager? = null
+              private var topBarView: View? = null
+              private var crosshairView: View? = null
+              private var previewLabelView: TextView? = null
+              private var stepCountView: TextView? = null
+              private val pickedSteps = mutableListOf<TapStep>()
+              private var defaultDelayMs = 1400L
 
-              private val searchRunnable = object : Runnable {
-                  override fun run() {
-                      if (!AutoTapState.isActive()) return
-                      val clicked = tryFindAndClick()
-                      if (!clicked && AutoTapState.isActive()) {
-                          handler.postDelayed(this, 450L)
-                      }
-                  }
-              }
+              private var activeRunToken = 0L
 
               override fun onServiceConnected() {
                   super.onServiceConnected()
                   instance = this
+                  windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
               }
 
               override fun onDestroy() {
                   super.onDestroy()
+                  stopPicker()
                   handler.removeCallbacksAndMessages(null)
                   instance = null
               }
 
-              fun startSearching() {
-                  scrollCount = 0
-                  lastScrollTime = 0L
-                  handler.removeCallbacks(searchRunnable)
-                  handler.postDelayed(searchRunnable, 500L)
-              }
-
               override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-                  if (!AutoTapState.isActive()) return
-                  tryFindAndClick()
+                  // Event driven updates handled during active tasks
               }
 
               override fun onInterrupt() {
                   handler.removeCallbacksAndMessages(null)
               }
 
-              private fun tryFindAndClick(): Boolean {
-                  val targetPkg = AutoTapState.targetPackage ?: return false
-                  val targetName = AutoTapState.targetAppName ?: return false
-                  val root = rootInActiveWindow ?: return false
+              fun startPicker(targetPkg: String, delayMs: Long) {
+                  handler.post {
+                      stopPicker()
+                      pickedSteps.clear()
+                      defaultDelayMs = delayMs
 
-                  if (root.packageName?.toString() != targetPkg) return false
-
-                  val matchedNode = findNodeByText(root, targetName, exact = true)
-                      ?: findNodeByText(root, targetName, exact = false)
-
-                  if (matchedNode != null) {
-                      val clicked = clickNodeOrTapBounds(matchedNode)
-                      if (clicked) {
-                          AutoTapState.clear()
-                          handler.removeCallbacks(searchRunnable)
-                          return true
+                      val launch = packageManager.getLaunchIntentForPackage(targetPkg)
+                      if (launch == null) {
+                          Toast.makeText(this, "অ্যাপটি ওপেন করা যায়নি!", Toast.LENGTH_SHORT).show()
+                          return@post
                       }
-                  } else {
-                      val now = System.currentTimeMillis()
-                      if (scrollCount < 8 && (now - lastScrollTime) > 850L) {
-                          val scrollable = findScrollableNode(root)
-                          if (scrollable != null) {
-                              val didScroll = scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
-                              if (didScroll) {
-                                  scrollCount++
-                                  lastScrollTime = now
+                      launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                      startActivity(launch)
+
+                      handler.postDelayed({ showPickerOverlay() }, 550L)
+                  }
+              }
+
+              private fun showPickerOverlay() {
+                  val wm = windowManager ?: return
+                  val density = resources.displayMetrics.density
+                  val screenW = resources.displayMetrics.widthPixels
+                  val screenH = resources.displayMetrics.heightPixels
+
+                  fun dp(v: Int): Int = (v * density).toInt()
+
+                  // 1. Draggable Crosshair Target
+                  val crossSize = dp(68)
+                  val crossView = CrosshairView(this)
+                  val crossParams = WindowManager.LayoutParams(
+                      crossSize,
+                      crossSize,
+                      WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                      PixelFormat.TRANSLUCENT
+                  ).apply {
+                      gravity = Gravity.TOP or Gravity.START
+                      x = (screenW - crossSize) / 2
+                      y = (screenH - crossSize) / 2
+                  }
+
+                  var startX = 0
+                  var startY = 0
+                  var touchX = 0f
+                  var touchY = 0f
+
+                  crossView.setOnTouchListener { _, event ->
+                      when (event.action) {
+                          MotionEvent.ACTION_DOWN -> {
+                              startX = crossParams.x
+                              startY = crossParams.y
+                              touchX = event.rawX
+                              touchY = event.rawY
+                              true
+                          }
+                          MotionEvent.ACTION_MOVE -> {
+                              crossParams.x = (startX + (event.rawX - touchX)).toInt()
+                              crossParams.y = (startY + (event.rawY - touchY)).toInt()
+                              try {
+                                  wm.updateViewLayout(crossView, crossParams)
+                              } catch (_: Exception) {
                               }
+                              updateTargetPreview()
+                              true
+                          }
+                          MotionEvent.ACTION_UP -> {
+                              updateTargetPreview()
+                              true
+                          }
+                          else -> false
+                      }
+                  }
+
+                  // 2. Compact Floating Top Control Bar
+                  val barContainer = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(12), dp(10), dp(12), dp(10))
+                      background = GradientDrawable().apply {
+                          setColor(Color.parseColor("#EE0F172A"))
+                          cornerRadius = dp(16).toFloat()
+                          setStroke(dp(1), Color.parseColor("#38BDF8"))
+                      }
+                  }
+
+                  val infoRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                  }
+
+                  val previewTv = TextView(this).apply {
+                      text = "🎯 গোল চিহ্নটি কাঙ্ক্ষিত অ্যাপের ওপর নিন"
+                      setTextColor(Color.parseColor("#F8FAFC"))
+                      textSize = 12.5f
+                      maxLines = 1
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                  }
+                  previewLabelView = previewTv
+
+                  val stepTv = TextView(this).apply {
+                      text = "ধাপ: ০"
+                      setTextColor(Color.parseColor("#38BDF8"))
+                      textSize = 12f
+                      setTypeface(null, Typeface.BOLD)
+                      setPadding(dp(8), 0, 0, 0)
+                  }
+                  stepCountView = stepTv
+
+                  infoRow.addView(previewTv)
+                  infoRow.addView(stepTv)
+
+                  val btnRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(0, dp(8), 0, 0)
+                  }
+
+                  fun makePillBtn(label: String, bgHex: String, onClick: () -> Unit): TextView {
+                      return TextView(this).apply {
+                          text = label
+                          setTextColor(Color.WHITE)
+                          textSize = 12.5f
+                          setTypeface(null, Typeface.BOLD)
+                          gravity = Gravity.CENTER
+                          setPadding(dp(12), dp(8), dp(12), dp(8))
+                          background = GradientDrawable().apply {
+                              setColor(Color.parseColor(bgHex))
+                              cornerRadius = dp(10).toFloat()
+                          }
+                          setOnClickListener { onClick() }
+                      }
+                  }
+
+                  val addStepBtn = makePillBtn("+ ধাপ যোগ", "#2563EB") {
+                      val step = captureCurrentCrosshairStep()
+                      if (step != null) {
+                          pickedSteps.add(step)
+                          stepCountView?.text = "ধাপ: ${pickedSteps.size}"
+                          val msg = if (step.text.isNotEmpty()) "\"${step.text}\" সেভ হয়েছে" else "পজিশন সেভ হয়েছে"
+                          Toast.makeText(this, "ধাপ ${pickedSteps.size}: $msg", Toast.LENGTH_SHORT).show()
+                      }
+                  }.apply {
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                          marginEnd = dp(6)
+                      }
+                  }
+
+                  val saveBtn = makePillBtn("✓ সেভ করুন", "#10B981") {
+                      if (pickedSteps.isEmpty()) {
+                          captureCurrentCrosshairStep()?.let { pickedSteps.add(it) }
+                      }
+                      if (pickedSteps.isNotEmpty()) {
+                          ShortcutStore.pendingSteps = pickedSteps.toList()
+                          val autoTitle = pickedSteps.lastOrNull { it.text.isNotEmpty() }?.text
+                          ShortcutStore.pendingAutoTitle = autoTitle
+                      }
+                      stopPicker()
+                      returnToMainApp()
+                  }.apply {
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                          marginEnd = dp(6)
+                      }
+                  }
+
+                  val cancelBtn = makePillBtn("✕", "#EF4444") {
+                      stopPicker()
+                      returnToMainApp()
+                  }
+
+                  btnRow.addView(addStepBtn)
+                  btnRow.addView(saveBtn)
+                  btnRow.addView(cancelBtn)
+
+                  barContainer.addView(infoRow)
+                  barContainer.addView(btnRow)
+
+                  val barParams = WindowManager.LayoutParams(
+                      screenW - dp(24),
+                      WindowManager.LayoutParams.WRAP_CONTENT,
+                      WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                      PixelFormat.TRANSLUCENT
+                  ).apply {
+                      gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                      y = dp(42)
+                  }
+
+                  try {
+                      wm.addView(barContainer, barParams)
+                      wm.addView(crossView, crossParams)
+                      topBarView = barContainer
+                      crosshairView = crossView
+                      handler.postDelayed({ updateTargetPreview() }, 300L)
+                  } catch (e: Exception) {
+                      Toast.makeText(this, "ওভারলে চালু করতে সমস্যা: ${e.message}", Toast.LENGTH_LONG).show()
+                  }
+              }
+
+              private fun stopPicker() {
+                  val wm = windowManager ?: return
+                  topBarView?.let {
+                      try { wm.removeView(it) } catch (_: Exception) {}
+                  }
+                  crosshairView?.let {
+                      try { wm.removeView(it) } catch (_: Exception) {}
+                  }
+                  topBarView = null
+                  crosshairView = null
+                  previewLabelView = null
+                  stepCountView = null
+              }
+
+              private fun returnToMainApp() {
+                  val intent = Intent(this, MainActivity::class.java).apply {
+                      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                  }
+                  startActivity(intent)
+              }
+
+              private fun captureCurrentCrosshairStep(): TapStep? {
+                  val cv = crosshairView ?: return null
+                  val loc = IntArray(2)
+                  cv.getLocationOnScreen(loc)
+                  val cx = (loc[0] + cv.width / 2).coerceAtLeast(1)
+                  val cy = (loc[1] + cv.height / 2).coerceAtLeast(1)
+                  val detected = detectLabelAt(cx, cy)
+                  return TapStep(text = detected, x = cx, y = cy, delayMs = defaultDelayMs)
+              }
+
+              private fun updateTargetPreview() {
+                  val cv = crosshairView ?: return
+                  val loc = IntArray(2)
+                  cv.getLocationOnScreen(loc)
+                  val cx = (loc[0] + cv.width / 2).coerceAtLeast(1)
+                  val cy = (loc[1] + cv.height / 2).coerceAtLeast(1)
+                  val detected = detectLabelAt(cx, cy)
+                  previewLabelView?.text = if (detected.isNotEmpty()) {
+                      "🎯 টার্গেট: \"$detected\" ($cx, $cy)"
+                  } else {
+                      "🎯 পজিশন: X=$cx, Y=$cy"
+                  }
+              }
+
+              private fun detectLabelAt(cx: Int, cy: Int): String {
+                  val root = rootInActiveWindow ?: return ""
+                  val deepest = findDeepestNodeAt(root, cx, cy) ?: return ""
+
+                  extractCleanText(deepest)?.let { return it }
+
+                  // If user pointed at an icon, check its small parent card/grid cell for the app name
+                  val parent = deepest.parent
+                  if (parent != null) {
+                      val pRect = Rect()
+                      parent.getBoundsInScreen(pRect)
+                      if (pRect.width() < 550 && pRect.height() < 550) {
+                          findFirstShortText(parent)?.let { return it }
+                      }
+                  }
+                  return ""
+              }
+
+              private fun findDeepestNodeAt(node: AccessibilityNodeInfo?, x: Int, y: Int): AccessibilityNodeInfo? {
+                  if (node == null) return null
+                  val rect = Rect()
+                  node.getBoundsInScreen(rect)
+                  if (!rect.contains(x, y)) return null
+
+                  var best: AccessibilityNodeInfo = node
+                  var bestArea = rect.width().toLong() * rect.height().toLong()
+
+                  for (i in 0 until node.childCount) {
+                      val child = node.getChild(i) ?: continue
+                      val candidate = findDeepestNodeAt(child, x, y)
+                      if (candidate != null) {
+                          val cRect = Rect()
+                          candidate.getBoundsInScreen(cRect)
+                          val area = cRect.width().toLong() * cRect.height().toLong()
+                          if (area > 0 && area <= bestArea) {
+                              best = candidate
+                              bestArea = area
                           }
                       }
                   }
-                  return false
+                  return best
+              }
+
+              private fun extractCleanText(node: AccessibilityNodeInfo): String? {
+                  val t = node.text?.toString()?.trim()
+                  if (!t.isNullOrEmpty() && t.length <= 40) return t
+                  val d = node.contentDescription?.toString()?.trim()
+                  if (!d.isNullOrEmpty() && d.length <= 40) return d
+                  return null
+              }
+
+              private fun findFirstShortText(node: AccessibilityNodeInfo?): String? {
+                  if (node == null) return null
+                  extractCleanText(node)?.let { return it }
+                  for (i in 0 until node.childCount) {
+                      findFirstShortText(node.getChild(i))?.let { return it }
+                  }
+                  return null
+              }
+
+              // --- AUTO EXECUTION ENGINE ---
+              fun runSteps(targetPkg: String, steps: List<TapStep>) {
+                  if (steps.isEmpty()) return
+                  val token = System.currentTimeMillis()
+                  activeRunToken = token
+                  handler.removeCallbacksAndMessages(null)
+                  waitForAppThenExecute(token, targetPkg, steps, 0)
+              }
+
+              private fun waitForAppThenExecute(
+                  token: Long,
+                  targetPkg: String,
+                  steps: List<TapStep>,
+                  checks: Int
+              ) {
+                  if (activeRunToken != token) return
+                  val currentPkg = rootInActiveWindow?.packageName?.toString()
+                  if (currentPkg == targetPkg || checks >= 14) {
+                      val firstDelay = steps.first().delayMs.coerceAtLeast(600L)
+                      handler.postDelayed({
+                          executeStep(token, steps, 0, 0)
+                      }, firstDelay)
+                  } else {
+                      handler.postDelayed({
+                          waitForAppThenExecute(token, targetPkg, steps, checks + 1)
+                      }, 250L)
+                  }
+              }
+
+              private fun executeStep(token: Long, steps: List<TapStep>, stepIndex: Int, scrollTries: Int) {
+                  if (activeRunToken != token || stepIndex >= steps.size) return
+                  val step = steps[stepIndex]
+
+                  var tapped = false
+                  if (step.text.isNotBlank()) {
+                      val root = rootInActiveWindow
+                      val match = findNodeByText(root, step.text, exact = true)
+                          ?: findNodeByText(root, step.text, exact = false)
+
+                      if (match != null) {
+                          val rect = Rect()
+                          match.getBoundsInScreen(rect)
+                          if (!rect.isEmpty && rect.centerX() > 0 && rect.centerY() > 0) {
+                              tapped = performGestureTap(rect.centerX(), rect.centerY())
+                          }
+                      } else if (scrollTries < 2 && step.x <= 0) {
+                          val scrollable = findScrollableNode(root)
+                          if (scrollable != null && scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+                              handler.postDelayed({
+                                  executeStep(token, steps, stepIndex, scrollTries + 1)
+                              }, 700L)
+                              return
+                          }
+                      }
+                  }
+
+                  // Fallback or direct coordinate tap (100% reliable even on custom UI/icons)
+                  if (!tapped && step.x > 0 && step.y > 0) {
+                      performGestureTap(step.x, step.y)
+                  }
+
+                  val nextIndex = stepIndex + 1
+                  if (nextIndex < steps.size) {
+                      val nextDelay = steps[nextIndex].delayMs.coerceAtLeast(800L)
+                      handler.postDelayed({
+                          executeStep(token, steps, nextIndex, 0)
+                      }, nextDelay)
+                  }
+              }
+
+              private fun performGestureTap(x: Int, y: Int): Boolean {
+                  val safeX = x.coerceAtLeast(1).toFloat()
+                  val safeY = y.coerceAtLeast(1).toFloat()
+                  val path = Path().apply { moveTo(safeX, safeY) }
+                  val stroke = GestureDescription.StrokeDescription(path, 0L, 100L)
+                  val gesture = GestureDescription.Builder().addStroke(stroke).build()
+                  return dispatchGesture(gesture, null, null)
               }
 
               private fun findNodeByText(
@@ -294,19 +745,15 @@ jobs:
                   if (node == null) return null
                   val text = node.text?.toString()?.trim()
                   val desc = node.contentDescription?.toString()?.trim()
-
                   val matches = if (exact) {
                       text.equals(query, ignoreCase = true) || desc.equals(query, ignoreCase = true)
                   } else {
                       (text != null && text.contains(query, ignoreCase = true)) ||
                           (desc != null && desc.contains(query, ignoreCase = true))
                   }
-
                   if (matches) return node
-
                   for (i in 0 until node.childCount) {
-                      val found = findNodeByText(node.getChild(i), query, exact)
-                      if (found != null) return found
+                      findNodeByText(node.getChild(i), query, exact)?.let { return it }
                   }
                   return null
               }
@@ -315,35 +762,41 @@ jobs:
                   if (node == null) return null
                   if (node.isScrollable) return node
                   for (i in 0 until node.childCount) {
-                      val found = findScrollableNode(node.getChild(i))
-                      if (found != null) return found
+                      findScrollableNode(node.getChild(i))?.let { return it }
                   }
                   return null
               }
 
-              private fun clickNodeOrTapBounds(node: AccessibilityNodeInfo): Boolean {
-                  var current: AccessibilityNodeInfo? = node
-                  while (current != null) {
-                      if (current.isClickable) {
-                          if (current.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-                              return true
-                          }
-                      }
-                      current = current.parent
+              private class CrosshairView(context: Context) : View(context) {
+                  private val outerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.parseColor("#38BDF8")
+                      style = Paint.Style.STROKE
+                      strokeWidth = 7f
+                  }
+                  private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.parseColor("#3338BDF8")
+                      style = Paint.Style.FILL
+                  }
+                  private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.parseColor("#EF4444")
+                      style = Paint.Style.FILL
+                  }
+                  private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.WHITE
+                      strokeWidth = 3f
                   }
 
-                  val rect = Rect()
-                  node.getBoundsInScreen(rect)
-                  if (!rect.isEmpty && rect.centerX() > 0 && rect.centerY() > 0) {
-                      val path = Path().apply {
-                          moveTo(rect.centerX().toFloat(), rect.centerY().toFloat())
-                      }
-                      val gesture = GestureDescription.Builder()
-                          .addStroke(GestureDescription.StrokeDescription(path, 0L, 60L))
-                          .build()
-                      return dispatchGesture(gesture, null, null)
+                  override fun onDraw(canvas: Canvas) {
+                      super.onDraw(canvas)
+                      val cx = width / 2f
+                      val cy = height / 2f
+                      val r = (minOf(width, height) / 2f) - 8f
+                      canvas.drawCircle(cx, cy, r, fillPaint)
+                      canvas.drawCircle(cx, cy, r, outerPaint)
+                      canvas.drawLine(cx - r, cy, cx + r, cy, linePaint)
+                      canvas.drawLine(cx, cy - r, cx, cy + r, linePaint)
+                      canvas.drawCircle(cx, cy, 8f, centerPaint)
                   }
-                  return false
               }
           }
           EOF
@@ -362,15 +815,25 @@ jobs:
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
 
-                  val targetPkg = intent.getStringExtra("target_pkg")
-                  val targetName = intent.getStringExtra("target_name")
+                  val shortcutId = intent.getStringExtra("shortcut_id")
+                  var targetPkg = intent.getStringExtra("target_pkg")
+                  var steps = JsonCodec.stepsFromJson(intent.getStringExtra("steps_json"))
 
-                  if (targetPkg.isNullOrEmpty() || targetName.isNullOrEmpty()) {
+                  if (!shortcutId.isNullOrEmpty() && (targetPkg.isNullOrEmpty() || steps.isEmpty())) {
+                      ShortcutStore.findById(this, shortcutId)?.let { saved ->
+                          targetPkg = saved.targetPackage
+                          steps = saved.steps
+                      }
+                  }
+
+                  if (targetPkg.isNullOrEmpty() || steps.isEmpty()) {
+                      Toast.makeText(this, "শর্টকাট ডেটা পাওয়া যায়নি!", Toast.LENGTH_SHORT).show()
                       finish()
                       return
                   }
 
-                  if (ClonerAccessibilityService.instance == null) {
+                  val service = ClonerAccessibilityService.instance
+                  if (service == null) {
                       Toast.makeText(
                           this,
                           "প্রথমে Settings থেকে Cloner Auto Shortcut চালু করুন",
@@ -383,17 +846,19 @@ jobs:
                       return
                   }
 
-                  val launchIntent = packageManager.getLaunchIntentForPackage(targetPkg)
+                  val launchIntent = packageManager.getLaunchIntentForPackage(targetPkg!!)
                   if (launchIntent == null) {
-                      Toast.makeText(this, "ক্লোনার অ্যাপটি পাওয়া যায়নি!", Toast.LENGTH_SHORT).show()
+                      Toast.makeText(this, "অ্যাপটি ফোনে খুঁজে পাওয়া যায়নি!", Toast.LENGTH_SHORT).show()
                       finish()
                       return
                   }
 
-                  AutoTapState.setTask(targetPkg, targetName)
-                  ClonerAccessibilityService.instance?.startSearching()
-
-                  launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                  service.runSteps(targetPkg!!, steps)
+                  launchIntent.addFlags(
+                      Intent.FLAG_ACTIVITY_NEW_TASK or
+                          Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                          Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                  )
                   startActivity(launchIntent)
                   finish()
               }
@@ -403,13 +868,21 @@ jobs:
           cat << 'EOF' > app/src/main/java/com/example/clonershortcut/MainActivity.kt
           package com.example.clonershortcut
 
+          import android.app.AlertDialog
           import android.content.Intent
-          import android.graphics.Bitmap
-          import android.graphics.Canvas
+          import android.graphics.*
           import android.graphics.drawable.Drawable
+          import android.graphics.drawable.GradientDrawable
+          import android.net.Uri
           import android.os.Bundle
           import android.provider.Settings
+          import android.text.Editable
+          import android.text.TextWatcher
+          import android.view.Gravity
+          import android.view.View
+          import android.view.ViewGroup
           import android.widget.*
+          import androidx.activity.result.contract.ActivityResultContracts
           import androidx.appcompat.app.AppCompatActivity
           import androidx.core.content.pm.ShortcutInfoCompat
           import androidx.core.content.pm.ShortcutManagerCompat
@@ -417,154 +890,861 @@ jobs:
 
           class MainActivity : AppCompatActivity() {
 
-              private data class AppEntry(val label: String, val packageName: String)
+              private data class AppEntry(
+                  val label: String,
+                  val packageName: String,
+                  val icon: Drawable
+              )
+
+              private var allApps: List<AppEntry> = emptyList()
+              private var selectedApp: AppEntry? = null
+              private var currentSteps: MutableList<TapStep> = mutableListOf()
+              private var customIconBitmap: Bitmap? = null
+              private var selectedDelayMs: Long = 1400L
+
+              private lateinit var statusDotText: TextView
+              private lateinit var statusActionBtn: TextView
+              private lateinit var selectedAppIcon: ImageView
+              private lateinit var selectedAppName: TextView
+              private lateinit var selectedAppPkg: TextView
+              private lateinit var stepsSummaryText: TextView
+              private lateinit var clearStepsBtn: TextView
+              private lateinit var manualTextInput: EditText
+              private lateinit var shortcutNameInput: EditText
+              private lateinit var shortcutIconPreview: ImageView
+              private lateinit var savedListContainer: LinearLayout
+
+              private val galleryPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+                  if (uri != null) {
+                      try {
+                          contentResolver.openInputStream(uri)?.use { stream ->
+                              val raw = BitmapFactory.decodeStream(stream)
+                              if (raw != null) {
+                                  customIconBitmap = centerCropResize(raw, 192)
+                                  shortcutIconPreview.setImageBitmap(customIconBitmap)
+                                  Toast.makeText(this, "কাস্টম আইকন সেট হয়েছে!", Toast.LENGTH_SHORT).show()
+                              }
+                          }
+                      } catch (_: Exception) {
+                          Toast.makeText(this, "ছবি লোড করা যায়নি", Toast.LENGTH_SHORT).show()
+                      }
+                  }
+              }
+
+              private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+              private fun roundedBg(fillHex: String, radiusDp: Int, strokeHex: String? = null): GradientDrawable {
+                  return GradientDrawable().apply {
+                      setColor(Color.parseColor(fillHex))
+                      cornerRadius = dp(radiusDp).toFloat()
+                      if (strokeHex != null) {
+                          setStroke(dp(1), Color.parseColor(strokeHex))
+                      }
+                  }
+              }
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
+                  window.statusBarColor = Color.parseColor("#0B1120")
 
-                  val rootLayout = LinearLayout(this).apply {
+                  val scrollView = ScrollView(this).apply {
+                      setBackgroundColor(Color.parseColor("#0B1120"))
+                      isFillViewport = true
+                  }
+
+                  val root = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
-                      setPadding(48, 48, 48, 48)
+                      setPadding(dp(16), dp(20), dp(16), dp(32))
                   }
 
-                  val apps = getInstalledApps()
-                  val appNames = apps.map { "${it.label} (${it.packageName})" }
+                  // Header
+                  val titleTv = TextView(this).apply {
+                      text = "Cloner Shortcut"
+                      textSize = 24f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.parseColor("#F8FAFC"))
+                  }
+                  val subTv = TextView(this).apply {
+                      text = "যেকোনো অ্যাপের ভেতরের পেজ বা ক্লোন অ্যাপের ওয়ান-ট্যাপ শর্টকাট"
+                      textSize = 13f
+                      setTextColor(Color.parseColor("#94A3B8"))
+                      setPadding(0, dp(2), 0, dp(16))
+                  }
+                  root.addView(titleTv)
+                  root.addView(subTv)
 
-                  val labelCloner = TextView(this).apply {
-                      text = "১. ক্লোনার অ্যাপ সিলেক্ট করুন (যেমন: Turbo Cloner):"
+                  // Status Card
+                  root.addView(buildStatusCard())
+                  root.addView(vSpace(14))
+
+                  // Card 1: App Selector with Icons
+                  root.addView(buildAppPickerCard())
+                  root.addView(vSpace(14))
+
+                  // Card 2: In-App Target Picker
+                  root.addView(buildTargetPickerCard())
+                  root.addView(vSpace(14))
+
+                  // Card 3: Shortcut Details & Create
+                  root.addView(buildShortcutCreateCard())
+                  root.addView(vSpace(18))
+
+                  // Card 4: Saved Shortcuts
+                  val savedHeader = TextView(this).apply {
+                      text = "সেভ করা শর্টকাটসমূহ"
                       textSize = 15f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.parseColor("#CBD5E1"))
+                      setPadding(dp(4), 0, 0, dp(8))
+                  }
+                  root.addView(savedHeader)
+
+                  savedListContainer = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                  }
+                  root.addView(savedListContainer)
+
+                  scrollView.addView(root)
+                  setContentView(scrollView)
+
+                  loadInstalledAppsAsync()
+                  renderSavedShortcuts()
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  refreshAccessibilityStatus()
+
+                  // Receive steps picked from floating target overlay
+                  val picked = ShortcutStore.pendingSteps
+                  if (picked != null && picked.isNotEmpty()) {
+                      currentSteps.clear()
+                      currentSteps.addAll(picked)
+                      ShortcutStore.pendingSteps = null
+
+                      val autoName = ShortcutStore.pendingAutoTitle
+                      ShortcutStore.pendingAutoTitle = null
+                      if (!autoName.isNullOrBlank() && shortcutNameInput.text.isNullOrBlank()) {
+                          shortcutNameInput.setText(autoName)
+                      }
+                      updateStepsSummaryUi()
+                      Toast.makeText(this, "টার্গেট সিলেক্ট হয়েছে! এখন টেস্ট বা অ্যাড করুন।", Toast.LENGTH_SHORT).show()
+                  }
+              }
+
+              private fun buildCard(): LinearLayout {
+                  return LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(16), dp(16), dp(16), dp(16))
+                      background = roundedBg("#1E293B", 18, "#334155")
+                  }
+              }
+
+              private fun buildStatusCard(): View {
+                  val card = buildCard()
+                  val topRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
                   }
 
-                  val spinner = Spinner(this).apply {
-                      adapter = ArrayAdapter(
-                          this@MainActivity,
-                          android.R.layout.simple_spinner_dropdown_item,
-                          appNames
-                      )
+                  statusDotText = TextView(this).apply {
+                      text = "● Accessibility সার্ভিস বন্ধ আছে"
+                      textSize = 13.5f
+                      setTypeface(null, Typeface.BOLD)
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
 
-                  val turboIndex = apps.indexOfFirst {
-                      it.label.contains("turbo", ignoreCase = true) ||
-                          it.label.contains("cloner", ignoreCase = true)
-                  }
-                  if (turboIndex >= 0) spinner.setSelection(turboIndex)
-
-                  val labelCloneName = TextView(this).apply {
-                      text = "\n২. ভেতরের ক্লোন করা অ্যাপের সঠিক নাম লিখুন:"
-                      textSize = 15f
-                  }
-
-                  val inputCloneName = EditText(this).apply {
-                      hint = "যেমন: Facebook 2 বা WhatsApp Clone"
-                  }
-
-                  val labelShortcutName = TextView(this).apply {
-                      text = "\n৩. হোম স্ক্রিনে শর্টকাটের নাম (ঐচ্ছিক):"
-                      textSize = 15f
-                  }
-
-                  val inputShortcutName = EditText(this).apply {
-                      hint = "খালি রাখলে উপরের নামটাই থাকবে"
-                  }
-
-                  val btnAccessibility = Button(this).apply {
-                      text = "Accessibility সার্ভিস চালু করুন"
+                  statusActionBtn = TextView(this).apply {
+                      text = "চালু করুন"
+                      textSize = 12f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.WHITE)
+                      setPadding(dp(12), dp(6), dp(12), dp(6))
+                      background = roundedBg("#4F46E5", 10)
                       setOnClickListener {
                           startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                       }
                   }
 
-                  val btnCreateShortcut = Button(this).apply {
-                      text = "হোম স্ক্রিনে শর্টকাট যোগ করুন"
+                  topRow.addView(statusDotText)
+                  topRow.addView(statusActionBtn)
+                  card.addView(topRow)
+
+                  val permBtn = TextView(this).apply {
+                      text = "⚙️ App Info খুলুন (Restricted settings / Home screen shortcuts-এর জন্য)"
+                      textSize = 11.5f
+                      setTextColor(Color.parseColor("#94A3B8"))
+                      setPadding(0, dp(10), 0, 0)
                       setOnClickListener {
-                          val selectedPos = spinner.selectedItemPosition
-                          if (selectedPos < 0 || apps.isEmpty()) return@setOnClickListener
-
-                          val selectedApp = apps[selectedPos]
-                          val cloneName = inputCloneName.text.toString().trim()
-                          val shortcutTitle = inputShortcutName.text.toString().trim().ifEmpty { cloneName }
-
-                          if (cloneName.isEmpty()) {
-                              Toast.makeText(this@MainActivity, "ক্লোন অ্যাপের নাম লিখুন!", Toast.LENGTH_SHORT).show()
-                              return@setOnClickListener
+                          val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                              data = Uri.parse("package:$packageName")
                           }
+                          startActivity(i)
+                      }
+                  }
+                  card.addView(permBtn)
+                  return card
+              }
 
-                          pinCloneShortcut(selectedApp.packageName, cloneName, shortcutTitle)
+              private fun buildAppPickerCard(): View {
+                  val card = buildCard()
+                  card.addView(sectionTitle("১. মূল অ্যাপ সিলেক্ট করুন (আইকনসহ সব অ্যাপ)"))
+
+                  val pickerBox = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(dp(12), dp(12), dp(12), dp(12))
+                      background = roundedBg("#0F172A", 14, "#334155")
+                      setOnClickListener { showAppPickerDialog() }
+                  }
+
+                  selectedAppIcon = ImageView(this).apply {
+                      layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply {
+                          marginEnd = dp(12)
+                      }
+                      setImageResource(R.drawable.ic_app)
+                  }
+
+                  val textCol = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                  }
+
+                  selectedAppName = TextView(this).apply {
+                      text = "অ্যাপগুলো লোড হচ্ছে..."
+                      textSize = 15f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.parseColor("#F8FAFC"))
+                  }
+
+                  selectedAppPkg = TextView(this).apply {
+                      text = "ট্যাপ করে যেকোনো অ্যাপ বাছুন"
+                      textSize = 11.5f
+                      setTextColor(Color.parseColor("#94A3B8"))
+                  }
+
+                  textCol.addView(selectedAppName)
+                  textCol.addView(selectedAppPkg)
+
+                  val changeBadge = TextView(this).apply {
+                      text = "বদলান"
+                      textSize = 12f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.parseColor("#38BDF8"))
+                      setPadding(dp(10), dp(6), dp(10), dp(6))
+                      background = roundedBg("#1E293B", 8, "#38BDF8")
+                  }
+
+                  pickerBox.addView(selectedAppIcon)
+                  pickerBox.addView(textCol)
+                  pickerBox.addView(changeBadge)
+                  card.addView(pickerBox)
+                  return card
+              }
+
+              private fun buildTargetPickerCard(): View {
+                  val card = buildCard()
+                  card.addView(sectionTitle("২. ভেতরের পেজ বা ক্লোন অ্যাপ সিলেক্ট করুন"))
+
+                  val pickBtn = TextView(this).apply {
+                      text = "🎯 অ্যাপের ভেতর থেকে ম্যানুয়ালি সিলেক্ট করুন"
+                      textSize = 14.5f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.WHITE)
+                      gravity = Gravity.CENTER
+                      setPadding(dp(14), dp(14), dp(14), dp(14))
+                      background = roundedBg("#4F46E5", 14)
+                      setOnClickListener { startVisualPicker() }
+                  }
+                  card.addView(pickBtn)
+                  card.addView(vSpace(10))
+
+                  val summaryRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(dp(12), dp(10), dp(12), dp(10))
+                      background = roundedBg("#0F172A", 12, "#334155")
+                  }
+
+                  stepsSummaryText = TextView(this).apply {
+                      text = "এখনো কোনো টার্গেট সিলেক্ট করা হয়নি।\nউপরের বাটনে চেপে অ্যাপের ভেতর গিয়ে 🎯 চিহ্নটি কাঙ্ক্ষিত অ্যাপের ওপর রেখে সেভ করুন।"
+                      textSize = 12f
+                      setTextColor(Color.parseColor("#94A3B8"))
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                  }
+
+                  clearStepsBtn = TextView(this).apply {
+                      text = "মুছুন"
+                      textSize = 12f
+                      setTextColor(Color.parseColor("#F87171"))
+                      setPadding(dp(8), dp(4), dp(4), dp(4))
+                      visibility = View.GONE
+                      setOnClickListener {
+                          currentSteps.clear()
+                          updateStepsSummaryUi()
                       }
                   }
 
-                  rootLayout.addView(labelCloner)
-                  rootLayout.addView(spinner)
-                  rootLayout.addView(labelCloneName)
-                  rootLayout.addView(inputCloneName)
-                  rootLayout.addView(labelShortcutName)
-                  rootLayout.addView(inputShortcutName)
-                  rootLayout.addView(Space(this).apply {
-                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 40)
-                  })
-                  rootLayout.addView(btnAccessibility)
-                  rootLayout.addView(Space(this).apply {
-                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 20)
-                  })
-                  rootLayout.addView(btnCreateShortcut)
+                  summaryRow.addView(stepsSummaryText)
+                  summaryRow.addView(clearStepsBtn)
+                  card.addView(summaryRow)
+                  card.addView(vSpace(10))
 
-                  val scrollView = ScrollView(this).apply { addView(rootLayout) }
-                  setContentView(scrollView)
-              }
-
-              private fun getInstalledApps(): List<AppEntry> {
-                  val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
-                      addCategory(Intent.CATEGORY_LAUNCHER)
+                  // Delay selector
+                  val delayLabel = TextView(this).apply {
+                      text = "অ্যাপ খোলার পর অপেক্ষার সময়:"
+                      textSize = 12f
+                      setTextColor(Color.parseColor("#94A3B8"))
+                      setPadding(0, 0, 0, dp(6))
                   }
-                  val resolved = packageManager.queryIntentActivities(mainIntent, 0)
-                  return resolved.map { info ->
-                      AppEntry(
-                          label = info.loadLabel(packageManager).toString(),
-                          packageName = info.activityInfo.packageName
-                      )
-                  }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
+                  card.addView(delayLabel)
+
+                  val delayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  val delays = listOf(1000L to "১ সে.", 1400L to "১.৪ সে.", 2200L to "২.২ সে.", 3200L to "৩.২ সে.")
+                  val delayBtns = mutableListOf<TextView>()
+
+                  fun refreshDelayChips() {
+                      delays.forEachIndexed { idx, pair ->
+                          val active = pair.first == selectedDelayMs
+                          delayBtns[idx].background = roundedBg(
+                              if (active) "#0284C7" else "#0F172A",
+                              10,
+                              if (active) "#38BDF8" else "#334155"
+                          )
+                          delayBtns[idx].setTextColor(if (active) Color.WHITE else Color.parseColor("#94A3B8"))
+                      }
+                  }
+
+                  delays.forEachIndexed { idx, pair ->
+                      val chip = TextView(this).apply {
+                          text = pair.second
+                          textSize = 12f
+                          setTypeface(null, Typeface.BOLD)
+                          gravity = Gravity.CENTER
+                          setPadding(dp(8), dp(8), dp(8), dp(8))
+                          layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                              if (idx < delays.size - 1) marginEnd = dp(6)
+                          }
+                          setOnClickListener {
+                              selectedDelayMs = pair.first
+                              currentSteps = currentSteps.map { it.copy(delayMs = selectedDelayMs) }.toMutableList()
+                              refreshDelayChips()
+                          }
+                      }
+                      delayBtns.add(chip)
+                      delayRow.addView(chip)
+                  }
+                  refreshDelayChips()
+                  card.addView(delayRow)
+                  card.addView(vSpace(10))
+
+                  manualTextInput = EditText(this).apply {
+                      hint = "বিকল্প: চাইলে ক্লোন অ্যাপের নাম এখানেও লিখতে পারেন"
+                      setHintTextColor(Color.parseColor("#64748B"))
+                      setTextColor(Color.parseColor("#F8FAFC"))
+                      textSize = 13f
+                      setPadding(dp(12), dp(10), dp(12), dp(10))
+                      background = roundedBg("#0F172A", 12, "#334155")
+                  }
+                  card.addView(manualTextInput)
+                  return card
               }
 
-              private fun pinCloneShortcut(clonerPkg: String, cloneName: String, shortcutTitle: String) {
+              private fun buildShortcutCreateCard(): View {
+                  val card = buildCard()
+                  card.addView(sectionTitle("৩. হোম স্ক্রিন শর্টকাটের নাম ও আইকন"))
+
+                  val iconRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                  }
+
+                  shortcutIconPreview = ImageView(this).apply {
+                      layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                          marginEnd = dp(12)
+                      }
+                      setImageResource(R.drawable.ic_app)
+                  }
+
+                  shortcutNameInput = EditText(this).apply {
+                      hint = "শর্টকাটের নাম (যেমন: FB Clone)"
+                      setHintTextColor(Color.parseColor("#64748B"))
+                      setTextColor(Color.parseColor("#F8FAFC"))
+                      textSize = 14f
+                      setPadding(dp(12), dp(12), dp(12), dp(12))
+                      background = roundedBg("#0F172A", 12, "#334155")
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                  }
+
+                  iconRow.addView(shortcutIconPreview)
+                  iconRow.addView(shortcutNameInput)
+                  card.addView(iconRow)
+                  card.addView(vSpace(10))
+
+                  val pickIconBtn = TextView(this).apply {
+                      text = "🖼️ গ্যালারি থেকে শর্টকাটের আলাদা আইকন বেছে নিন (ঐচ্ছিক)"
+                      textSize = 12f
+                      setTextColor(Color.parseColor("#38BDF8"))
+                      setPadding(dp(4), dp(4), dp(4), dp(12))
+                      setOnClickListener { galleryPicker.launch("image/*") }
+                  }
+                  card.addView(pickIconBtn)
+
+                  val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+
+                  val testBtn = TextView(this).apply {
+                      text = "▶ টেস্ট করুন"
+                      textSize = 14f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.WHITE)
+                      gravity = Gravity.CENTER
+                      setPadding(dp(12), dp(13), dp(12), dp(13))
+                      background = roundedBg("#0284C7", 14)
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                          marginEnd = dp(8)
+                      }
+                      setOnClickListener { runTestNow() }
+                  }
+
+                  val pinBtn = TextView(this).apply {
+                      text = "＋ হোম স্ক্রিনে যোগ"
+                      textSize = 14f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.WHITE)
+                      gravity = Gravity.CENTER
+                      setPadding(dp(12), dp(13), dp(12), dp(13))
+                      background = roundedBg("#10B981", 14)
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.3f)
+                      setOnClickListener { createAndPinShortcut() }
+                  }
+
+                  actionRow.addView(testBtn)
+                  actionRow.addView(pinBtn)
+                  card.addView(actionRow)
+                  return card
+              }
+
+              private fun sectionTitle(text: String): TextView {
+                  return TextView(this).apply {
+                      this.text = text
+                      textSize = 14f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.parseColor("#E2E8F0"))
+                      setPadding(0, 0, 0, dp(10))
+                  }
+              }
+
+              private fun vSpace(dpSize: Int): View {
+                  return View(this).apply {
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(dpSize))
+                  }
+              }
+
+              private fun refreshAccessibilityStatus() {
+                  val enabled = ClonerAccessibilityService.instance != null
+                  if (enabled) {
+                      statusDotText.text = "● Accessibility সার্ভিস চালু আছে"
+                      statusDotText.setTextColor(Color.parseColor("#34D399"))
+                      statusActionBtn.text = "সেটিংস"
+                      statusActionBtn.background = roundedBg("#065F46", 10)
+                  } else {
+                      statusDotText.text = "● Accessibility সার্ভিস বন্ধ আছে"
+                      statusDotText.setTextColor(Color.parseColor("#F87171"))
+                      statusActionBtn.text = "চালু করুন"
+                      statusActionBtn.background = roundedBg("#DC2626", 10)
+                  }
+              }
+
+              private fun loadInstalledAppsAsync() {
+                  Thread {
+                      val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
+                          addCategory(Intent.CATEGORY_LAUNCHER)
+                      }
+                      val resolved = packageManager.queryIntentActivities(mainIntent, 0)
+                      val entries = resolved.mapNotNull { info ->
+                          val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                          if (pkg == packageName) return@mapNotNull null
+                          AppEntry(
+                              label = info.loadLabel(packageManager).toString(),
+                              packageName = pkg,
+                              icon = info.loadIcon(packageManager)
+                          )
+                      }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
+
+                      runOnUiThread {
+                          allApps = entries
+                          val defaultApp = entries.firstOrNull {
+                              it.label.contains("turbo", ignoreCase = true) ||
+                                  it.label.contains("cloner", ignoreCase = true)
+                          } ?: entries.firstOrNull()
+                          if (defaultApp != null) {
+                              applySelectedApp(defaultApp)
+                          } else {
+                              selectedAppName.text = "কোনো অ্যাপ পাওয়া যায়নি"
+                          }
+                      }
+                  }.start()
+              }
+
+              private fun applySelectedApp(app: AppEntry) {
+                  selectedApp = app
+                  selectedAppIcon.setImageDrawable(app.icon)
+                  selectedAppName.text = app.label
+                  selectedAppPkg.text = app.packageName
+                  if (customIconBitmap == null) {
+                      shortcutIconPreview.setImageDrawable(app.icon)
+                  }
+              }
+
+              private fun showAppPickerDialog() {
+                  if (allApps.isEmpty()) {
+                      Toast.makeText(this, "অ্যাপ লিস্ট এখনো লোড হচ্ছে...", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+
+                  val container = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(16), dp(16), dp(16), dp(12))
+                      setBackgroundColor(Color.parseColor("#0F172A"))
+                  }
+
+                  val header = TextView(this).apply {
+                      text = "অ্যাপ বেছে নিন (${allApps.size}টি অ্যাপ)"
+                      textSize = 17f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.WHITE)
+                      setPadding(0, 0, 0, dp(10))
+                  }
+
+                  val searchEt = EditText(this).apply {
+                      hint = "🔍 অ্যাপের নাম লিখে খুঁজুন..."
+                      setHintTextColor(Color.parseColor("#64748B"))
+                      setTextColor(Color.WHITE)
+                      textSize = 14f
+                      setPadding(dp(12), dp(10), dp(12), dp(10))
+                      background = roundedBg("#1E293B", 12, "#334155")
+                  }
+
+                  var filtered = allApps.toList()
+                  val listView = ListView(this).apply {
+                      divider = null
+                      layoutParams = LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          dp(440)
+                      ).apply { topMargin = dp(10) }
+                  }
+
+                  val adapter = object : BaseAdapter() {
+                      override fun getCount(): Int = filtered.size
+                      override fun getItem(pos: Int): Any = filtered[pos]
+                      override fun getItemId(pos: Int): Long = pos.toLong()
+                      override fun getView(pos: Int, convertView: View?, parent: ViewGroup?): View {
+                          val row = LinearLayout(this@MainActivity).apply {
+                              orientation = LinearLayout.HORIZONTAL
+                              gravity = Gravity.CENTER_VERTICAL
+                              setPadding(dp(10), dp(10), dp(10), dp(10))
+                              background = roundedBg("#1E293B", 12)
+                          }
+                          val wrapper = LinearLayout(this@MainActivity).apply {
+                              orientation = LinearLayout.VERTICAL
+                              setPadding(0, dp(4), 0, dp(4))
+                          }
+                          val item = filtered[pos]
+                          val iv = ImageView(this@MainActivity).apply {
+                              layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+                                  marginEnd = dp(12)
+                              }
+                              setImageDrawable(item.icon)
+                          }
+                          val col = LinearLayout(this@MainActivity).apply {
+                              orientation = LinearLayout.VERTICAL
+                              layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                          }
+                          val nameTv = TextView(this@MainActivity).apply {
+                              text = item.label
+                              textSize = 14.5f
+                              setTypeface(null, Typeface.BOLD)
+                              setTextColor(Color.parseColor("#F8FAFC"))
+                          }
+                          val pkgTv = TextView(this@MainActivity).apply {
+                              text = item.packageName
+                              textSize = 11f
+                              setTextColor(Color.parseColor("#94A3B8"))
+                          }
+                          col.addView(nameTv)
+                          col.addView(pkgTv)
+                          row.addView(iv)
+                          row.addView(col)
+                          wrapper.addView(row)
+                          return wrapper
+                      }
+                  }
+
+                  listView.adapter = adapter
+
+                  searchEt.addTextChangedListener(object : TextWatcher {
+                      override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                      override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                          val q = s?.toString()?.trim() ?: ""
+                          filtered = if (q.isEmpty()) {
+                              allApps
+                          } else {
+                              allApps.filter {
+                                  it.label.contains(q, ignoreCase = true) ||
+                                      it.packageName.contains(q, ignoreCase = true)
+                              }
+                          }
+                          adapter.notifyDataSetChanged()
+                      }
+                      override fun afterTextChanged(s: Editable?) {}
+                  })
+
+                  container.addView(header)
+                  container.addView(searchEt)
+                  container.addView(listView)
+
+                  val dialog = AlertDialog.Builder(this)
+                      .setView(container)
+                      .create()
+
+                  listView.setOnItemClickListener { _, _, position, _ ->
+                      applySelectedApp(filtered[position])
+                      currentSteps.clear()
+                      updateStepsSummaryUi()
+                      dialog.dismiss()
+                  }
+
+                  dialog.show()
+              }
+
+              private fun startVisualPicker() {
+                  val app = selectedApp
+                  if (app == null) {
+                      Toast.makeText(this, "প্রথমে ১ নম্বর থেকে মূল অ্যাপ সিলেক্ট করুন!", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+                  val service = ClonerAccessibilityService.instance
+                  if (service == null) {
+                      Toast.makeText(this, "প্রথমে উপরের লাল বাটন থেকে Accessibility সার্ভিস চালু করুন!", Toast.LENGTH_LONG).show()
+                      startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                      return
+                  }
+                  service.startPicker(app.packageName, selectedDelayMs)
+              }
+
+              private fun updateStepsSummaryUi() {
+                  if (currentSteps.isEmpty()) {
+                      stepsSummaryText.text = "এখনো কোনো টার্গেট সিলেক্ট করা হয়নি।\nউপরের বাটনে চেপে অ্যাপের ভেতর গিয়ে 🎯 চিহ্নটি কাঙ্ক্ষিত অ্যাপের ওপর রেখে সেভ করুন।"
+                      stepsSummaryText.setTextColor(Color.parseColor("#94A3B8"))
+                      clearStepsBtn.visibility = View.GONE
+                  } else {
+                      val lines = currentSteps.mapIndexed { idx, step ->
+                          val labelPart = if (step.text.isNotEmpty()) "\"${step.text}\"" else "পজিশন ট্যাপ"
+                          "ধাপ ${idx + 1}: $labelPart (X:${step.x}, Y:${step.y})"
+                      }
+                      stepsSummaryText.text = lines.joinToString("\n")
+                      stepsSummaryText.setTextColor(Color.parseColor("#34D399"))
+                      clearStepsBtn.visibility = View.VISIBLE
+                  }
+              }
+
+              private fun resolveEffectiveSteps(): List<TapStep> {
+                  if (currentSteps.isNotEmpty()) return currentSteps.toList()
+                  val manual = manualTextInput.text.toString().trim()
+                  if (manual.isNotEmpty()) {
+                      return listOf(TapStep(text = manual, x = 0, y = 0, delayMs = selectedDelayMs))
+                  }
+                  return emptyList()
+              }
+
+              private fun runTestNow() {
+                  val app = selectedApp ?: return
+                  val steps = resolveEffectiveSteps()
+                  if (steps.isEmpty()) {
+                      Toast.makeText(this, "প্রথমে ২ নম্বর থেকে টার্গেট সিলেক্ট করুন!", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+                  val i = Intent(this, LaunchActivity::class.java).apply {
+                      putExtra("target_pkg", app.packageName)
+                      putExtra("steps_json", JsonCodec.stepsToJson(steps))
+                  }
+                  startActivity(i)
+              }
+
+              private fun createAndPinShortcut() {
+                  val app = selectedApp
+                  if (app == null) {
+                      Toast.makeText(this, "মূল অ্যাপ সিলেক্ট করুন!", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+                  val steps = resolveEffectiveSteps()
+                  if (steps.isEmpty()) {
+                      Toast.makeText(this, "২ নম্বর থেকে অ্যাপের ভেতরের টার্গেট সিলেক্ট করুন!", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+
+                  val title = shortcutNameInput.text.toString().trim().ifEmpty {
+                      steps.lastOrNull { it.text.isNotEmpty() }?.text ?: "${app.label} Shortcut"
+                  }
+
+                  val saved = SavedShortcut(
+                      id = "sc_${System.currentTimeMillis()}",
+                      title = title,
+                      targetPackage = app.packageName,
+                      targetAppLabel = app.label,
+                      steps = steps
+                  )
+
+                  val allSaved = ShortcutStore.loadShortcuts(this)
+                  allSaved.add(0, saved)
+                  ShortcutStore.saveShortcuts(this, allSaved)
+                  renderSavedShortcuts()
+
+                  pinToHomeScreen(saved, customIconBitmap)
+              }
+
+              private fun pinToHomeScreen(shortcut: SavedShortcut, customBmp: Bitmap?) {
                   if (!ShortcutManagerCompat.isRequestPinShortcutSupported(this)) {
-                      Toast.makeText(this, "লঞ্চার শর্টকাট পিন সাপোর্ট করে না", Toast.LENGTH_LONG).show()
+                      Toast.makeText(this, "লঞ্চার হোম স্ক্রিন শর্টকাট সাপোর্ট করে না", Toast.LENGTH_LONG).show()
                       return
                   }
 
                   val launchIntent = Intent(this, LaunchActivity::class.java).apply {
-                      action = "com.example.clonershortcut.LAUNCH_CLONE"
-                      putExtra("target_pkg", clonerPkg)
-                      putExtra("target_name", cloneName)
+                      action = "com.example.clonershortcut.RUN_SHORTCUT"
+                      putExtra("shortcut_id", shortcut.id)
+                      putExtra("target_pkg", shortcut.targetPackage)
+                      putExtra("steps_json", JsonCodec.stepsToJson(shortcut.steps))
                   }
 
-                  val iconBitmap = try {
-                      drawableToBitmap(packageManager.getApplicationIcon(clonerPkg))
-                  } catch (e: Exception) {
+                  val bmp = customBmp ?: try {
+                      drawableToBitmap(packageManager.getApplicationIcon(shortcut.targetPackage))
+                  } catch (_: Exception) {
                       null
                   }
 
-                  val builder = ShortcutInfoCompat.Builder(this, "clone_${System.currentTimeMillis()}")
-                      .setShortLabel(shortcutTitle)
+                  val builder = ShortcutInfoCompat.Builder(this, shortcut.id)
+                      .setShortLabel(shortcut.title)
                       .setIntent(launchIntent)
 
-                  if (iconBitmap != null) {
-                      builder.setIcon(IconCompat.createWithBitmap(iconBitmap))
+                  if (bmp != null) {
+                      builder.setIcon(IconCompat.createWithBitmap(bmp))
                   } else {
                       builder.setIcon(IconCompat.createWithResource(this, R.drawable.ic_app))
                   }
 
                   ShortcutManagerCompat.requestPinShortcut(this, builder.build(), null)
-                  Toast.makeText(this, "হোম স্ক্রিনে শর্টকাট যোগ হয়েছে!", Toast.LENGTH_SHORT).show()
+                  Toast.makeText(
+                      this,
+                      "হোম স্ক্রিনে পাঠানো হয়েছে! যোগ না হলে App Info থেকে Home screen shortcuts চালু করুন।",
+                      Toast.LENGTH_LONG
+                  ).show()
+              }
+
+              private fun renderSavedShortcuts() {
+                  savedListContainer.removeAllViews()
+                  val savedList = ShortcutStore.loadShortcuts(this)
+                  if (savedList.isEmpty()) {
+                      val emptyTv = TextView(this).apply {
+                          text = "এখনো কোনো শর্টকাট সেভ করা হয়নি।"
+                          textSize = 12.5f
+                          setTextColor(Color.parseColor("#64748B"))
+                          setPadding(dp(8), dp(4), dp(8), dp(8))
+                      }
+                      savedListContainer.addView(emptyTv)
+                      return
+                  }
+
+                  for (item in savedList) {
+                      val row = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER_VERTICAL
+                          setPadding(dp(12), dp(12), dp(12), dp(12))
+                          background = roundedBg("#1E293B", 14, "#334155")
+                          layoutParams = LinearLayout.LayoutParams(
+                              LinearLayout.LayoutParams.MATCH_PARENT,
+                              LinearLayout.LayoutParams.WRAP_CONTENT
+                          ).apply { bottomMargin = dp(8) }
+                      }
+
+                      val iconView = ImageView(this).apply {
+                          layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+                              marginEnd = dp(10)
+                          }
+                          try {
+                              setImageDrawable(packageManager.getApplicationIcon(item.targetPackage))
+                          } catch (_: Exception) {
+                              setImageResource(R.drawable.ic_app)
+                          }
+                      }
+
+                      val infoCol = LinearLayout(this).apply {
+                          orientation = LinearLayout.VERTICAL
+                          layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                      }
+                      infoCol.addView(TextView(this).apply {
+                          text = item.title
+                          textSize = 14f
+                          setTypeface(null, Typeface.BOLD)
+                          setTextColor(Color.WHITE)
+                      })
+                      infoCol.addView(TextView(this).apply {
+                          text = "${item.targetAppLabel} • ${item.steps.size} ধাপ"
+                          textSize = 11.5f
+                          setTextColor(Color.parseColor("#94A3B8"))
+                      })
+
+                      fun smallBtn(txt: String, bg: String, action: () -> Unit): TextView {
+                          return TextView(this).apply {
+                              text = txt
+                              textSize = 12f
+                              setTypeface(null, Typeface.BOLD)
+                              setTextColor(Color.WHITE)
+                              setPadding(dp(10), dp(6), dp(10), dp(6))
+                              background = roundedBg(bg, 8)
+                              layoutParams = LinearLayout.LayoutParams(
+                                  LinearLayout.LayoutParams.WRAP_CONTENT,
+                                  LinearLayout.LayoutParams.WRAP_CONTENT
+                              ).apply { marginStart = dp(6) }
+                              setOnClickListener { action() }
+                          }
+                      }
+
+                      row.addView(iconView)
+                      row.addView(infoCol)
+                      row.addView(smallBtn("▶", "#0284C7") {
+                          val i = Intent(this, LaunchActivity::class.java).apply {
+                              putExtra("shortcut_id", item.id)
+                          }
+                          startActivity(i)
+                      })
+                      row.addView(smallBtn("পিন", "#10B981") {
+                          pinToHomeScreen(item, null)
+                      })
+                      row.addView(smallBtn("✕", "#DC2626") {
+                          val updated = ShortcutStore.loadShortcuts(this).filterNot { it.id == item.id }
+                          ShortcutStore.saveShortcuts(this, updated)
+                          renderSavedShortcuts()
+                      })
+
+                      savedListContainer.addView(row)
+                  }
               }
 
               private fun drawableToBitmap(drawable: Drawable): Bitmap {
-                  val w = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 128
-                  val h = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 128
-                  val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                  val size = 192
+                  val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
                   val canvas = Canvas(bitmap)
-                  drawable.setBounds(0, 0, canvas.width, canvas.height)
+                  drawable.setBounds(0, 0, size, size)
                   drawable.draw(canvas)
                   return bitmap
+              }
+
+              private fun centerCropResize(src: Bitmap, size: Int): Bitmap {
+                  val minDim = minOf(src.width, src.height)
+                  val x = (src.width - minDim) / 2
+                  val y = (src.height - minDim) / 2
+                  val square = Bitmap.createBitmap(src, x, y, minDim, minDim)
+                  return Bitmap.createScaledBitmap(square, size, size, true)
               }
           }
           EOF
