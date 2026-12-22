@@ -1,4 +1,4 @@
-name: Build Cloner Shortcut APK
+name: Build Cloner Shortcut Pro APK
 
 on:
   push:
@@ -8,13 +8,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
       - name: Generate Android Project
         run: |
+          mkdir -p app
+          mkdir -p app/src/main
           mkdir -p app/src/main/java/com/example/clonershortcut
-          mkdir -p app/src/main/res/xml
           mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/xml
 
           cat << 'EOF' > settings.gradle.kts
           pluginManagement {
@@ -62,8 +66,8 @@ jobs:
                   applicationId = "com.example.clonershortcut"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 3
-                  versionName = "3.0"
+                  versionCode = 4
+                  versionName = "4.0"
               }
 
               buildTypes {
@@ -85,24 +89,361 @@ jobs:
           dependencies {
               implementation("androidx.core:core-ktx:1.13.1")
               implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
           }
           EOF
 
-          cat << 'EOF' > app/src/main/res/drawable/ic_app.xml
+          cat << 'EOF' > app/src/main/res/values/themes.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.ClonerShortcut" parent="Theme.Material3.Dark.NoActionBar">
+                  <item name="colorPrimary">#6366F1</item>
+                  <item name="colorOnPrimary">#FFFFFF</item>
+                  <item name="colorSecondary">#38BDF8</item>
+                  <item name="colorSurface">#121216</item>
+                  <item name="android:colorBackground">#09090B</item>
+                  <item name="android:statusBarColor">#09090B</item>
+                  <item name="android:navigationBarColor">#09090B</item>
+              </style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_bg.xml
+          <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
               android:width="108dp"
               android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:pathData="M0,0h108v108h-108z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient
+                          android:type="linear"
+                          android:startX="0"
+                          android:startY="0"
+                          android:endX="108"
+                          android:endY="108">
+                          <item android:offset="0.0" android:color="#151522" />
+                          <item android:offset="0.55" android:color="#10121E" />
+                          <item android:offset="1.0" android:color="#09090F" />
+                      </gradient>
+                  </aapt:attr>
+              </path>
+              <path android:pathData="M54,54m-46,0a46,46 0,1 1,92 0a46,46 0,1 1,-92 0">
+                  <aapt:attr name="android:fillColor">
+                      <gradient
+                          android:type="radial"
+                          android:centerX="36"
+                          android:centerY="34"
+                          android:gradientRadius="56">
+                          <item android:offset="0.0" android:color="#556366F1" />
+                          <item android:offset="0.6" android:color="#1A38BDF8" />
+                          <item android:offset="1.0" android:color="#0009090F" />
+                      </gradient>
+                  </aapt:attr>
+              </path>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_fg.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:pathData="M34,26h26c5.5,0 10,4.5 10,10v26c0,5.5 -4.5,10 -10,10H34c-5.5,0 -10,-4.5 -10,-10V36c0,-5.5 4.5,-10 10,-10z"
+                  android:fillColor="#26FFFFFF"
+                  android:strokeColor="#4D818CF8"
+                  android:strokeWidth="1.8" />
+              <path android:pathData="M48,38h26c5.5,0 10,4.5 10,10v26c0,5.5 -4.5,10 -10,10H48c-5.5,0 -10,-4.5 -10,-10V48c0,-5.5 4.5,-10 10,-10z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient
+                          android:type="linear"
+                          android:startX="38"
+                          android:startY="38"
+                          android:endX="84"
+                          android:endY="84">
+                          <item android:offset="0.0" android:color="#818CF8" />
+                          <item android:offset="0.52" android:color="#6366F1" />
+                          <item android:offset="1.0" android:color="#0EA5E9" />
+                      </gradient>
+                  </aapt:attr>
+              </path>
+              <path
+                  android:pathData="M53,67L68,52M68,52H56.5M68,52V63.5"
+                  android:strokeColor="#FFFFFF"
+                  android:strokeWidth="4.4"
+                  android:strokeLineCap="round"
+                  android:strokeLineJoin="round" />
+              <path
+                  android:pathData="M35,37m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0"
+                  android:fillColor="#38BDF8" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_bg" />
+              <foreground android:drawable="@drawable/ic_launcher_fg" />
+          </adaptive-icon>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_bg" />
+              <foreground android:drawable="@drawable/ic_launcher_fg" />
+          </adaptive-icon>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_app.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="48dp"
+              android:height="48dp"
+              android:viewportWidth="48"
+              android:viewportHeight="48">
+              <path android:pathData="M12,2h24c5.5,0 10,4.5 10,10v24c0,5.5 -4.5,10 -10,10H12c-5.5,0 -10,-4.5 -10,-10V12c0,-5.5 4.5,-10 10,-10z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient
+                          android:type="linear"
+                          android:startX="2"
+                          android:startY="2"
+                          android:endX="46"
+                          android:endY="46">
+                          <item android:offset="0.0" android:color="#1E1E2E" />
+                          <item android:offset="1.0" android:color="#0F101A" />
+                      </gradient>
+                  </aapt:attr>
+              </path>
+              <path
+                  android:pathData="M14,10h12c2.8,0 5,2.2 5,5v12c0,2.8 -2.2,5 -5,5H14c-2.8,0 -5,-2.2 -5,-5V15c0,-2.8 2.2,-5 5,-5z"
+                  android:fillColor="#22FFFFFF"
+                  android:strokeColor="#66818CF8"
+                  android:strokeWidth="1.2" />
+              <path android:pathData="M21,17h12c2.8,0 5,2.2 5,5v12c0,2.8 -2.2,5 -5,5H21c-2.8,0 -5,-2.2 -5,-5V22c0,-2.8 2.2,-5 5,-5z">
+                  <aapt:attr name="android:fillColor">
+                      <gradient
+                          android:type="linear"
+                          android:startX="16"
+                          android:startY="17"
+                          android:endX="38"
+                          android:endY="39">
+                          <item android:offset="0.0" android:color="#818CF8" />
+                          <item android:offset="1.0" android:color="#0EA5E9" />
+                      </gradient>
+                  </aapt:attr>
+              </path>
+              <path
+                  android:pathData="M23.5,31.5L31,24M31,24H25.2M31,24V29.8"
+                  android:strokeColor="#FFFFFF"
+                  android:strokeWidth="2.3"
+                  android:strokeLineCap="round"
+                  android:strokeLineJoin="round" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_settings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
               android:viewportWidth="24"
               android:viewportHeight="24">
-              <path
-                  android:fillColor="#4F46E5"
-                  android:pathData="M0,0h24v24h-24z" />
-              <path
-                  android:fillColor="#38BDF8"
-                  android:pathData="M4,12a8,8 0 1,0 16,0a8,8 0 1,0 -16,0" />
-              <path
-                  android:fillColor="#FFFFFF"
-                  android:pathData="M13,7v3c-4.5,0.6 -7,3.5 -8,7c2,-2.2 4.5,-3.2 8,-3.2V17l6,-5l-6,-5z" />
+              <path android:pathData="M12,15a3,3 0,1 0,0 -6a3,3 0,0 0,0 6z"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+              <path android:pathData="M19.4,15a1.65,1.65 0,0 0,0.33 1.82l0.06,0.06a2,2 0,1 1,-2.83 2.83l-0.06,-0.06a1.65,1.65 0,0 0,-1.82 -0.33a1.65,1.65 0,0 0,-1 1.51V21a2,2 0,1 1,-4 0v-0.09A1.65,1.65 0,0 0,9 19.4a1.65,1.65 0,0 0,-1.82 0.33l-0.06,0.06a2,2 0,1 1,-2.83 -2.83l0.06,-0.06a1.65,1.65 0,0 0,0.33 -1.82a1.65,1.65 0,0 0,-1.51 -1H3a2,2 0,1 1,0 -4h0.09A1.65,1.65 0,0 0,4.6 9a1.65,1.65 0,0 0,-0.33 -1.82l-0.06,-0.06a2,2 0,1 1,2.83 -2.83l0.06,0.06a1.65,1.65 0,0 0,1.82 0.33H9a1.65,1.65 0,0 0,1 -1.51V3a2,2 0,1 1,4 0v0.09a1.65,1.65 0,0 0,1 1.51a1.65,1.65 0,0 0,1.82 -0.33l0.06,-0.06a2,2 0,1 1,2.83 2.83l-0.06,0.06a1.65,1.65 0,0 0,-0.33 1.82V9c0.26,0.6 0.85,1 1.51,1H21a2,2 0,1 1,0 4h-0.09c-0.66,0 -1.25,0.4 -1.51,1z"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_chevron_right.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M9,6l6,6l-6,6"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="2.1" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_target.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M12,12m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9"/>
+              <path android:pathData="M12,12m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0"
+                  android:fillColor="#FFFFFF"/>
+              <path android:pathData="M12,2v3M12,19v3M2,12h3M19,12h3"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_palette.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M12,3a9,9 0,0 0,0 18h1.5a2.5,2.5 0,0 0,1.8 -4.2a2.5,2.5 0,0 1,1.8 -4.3H19a2,2 0,0 0,2 -2A9,9 0,0 0,12 3z"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+              <path android:pathData="M7.5,11.5m-1.1,0a1.1,1.1 0,1 1,2.2 0a1.1,1.1 0,1 1,-2.2 0" android:fillColor="#FFFFFF"/>
+              <path android:pathData="M10.5,7.5m-1.1,0a1.1,1.1 0,1 1,2.2 0a1.1,1.1 0,1 1,-2.2 0" android:fillColor="#FFFFFF"/>
+              <path android:pathData="M15.5,7.5m-1.1,0a1.1,1.1 0,1 1,2.2 0a1.1,1.1 0,1 1,-2.2 0" android:fillColor="#FFFFFF"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_play.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M7,5.2v13.6c0,0.9 1,1.4 1.8,0.9l10.4,-6.8c0.7,-0.4 0.7,-1.4 0,-1.8L8.8,4.3C8,3.8 7,4.3 7,5.2z"
+                  android:fillColor="#FFFFFF"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_pin.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M18,13v6a2,2 0,0 1,-2 2H5a2,2 0,0 1,-2 -2V8a2,2 0,0 1,2 -2h6"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+              <path android:pathData="M15,3h6v6M10,14L21,3"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_trash.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M3,6h18M8,6V4a1,1 0,0 1,1 -1h6a1,1 0,0 1,1 1v2M19,6l-1,14a2,2 0,0 1,-2 2H8a2,2 0,0 1,-2 -2L5,6"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_search.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M11,11m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="2"/>
+              <path android:pathData="M20,20l-4.2,-4.2"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_image.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M5,3h14a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2H5a2,2 0,0 1,-2 -2V5a2,2 0,0 1,2 -2z"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineJoin="round"/>
+              <path android:pathData="M8.5,9m-1.5,0a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0" android:fillColor="#FFFFFF"/>
+              <path android:pathData="M21,15l-5,-5L5,21"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_check.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M5,12.5l4.5,4.5L19,7.5"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="2.3" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_close.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M6,6l12,12M18,6L6,18"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_plus.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M12,5v14M5,12h14"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_layers.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M12,3L2,8l10,5l10,-5L12,3z"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+              <path android:pathData="M2,13l10,5l10,-5M2,18l10,5l10,-5"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_bolt.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M13,2L4,14h7l-1,8l9,-12h-7l1,-8z"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_edit.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M16.5,3.5a2.1,2.1 0,0 1,3 3L7,19l-4,1l1,-4L16.5,3.5z"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
           </vector>
           EOF
 
@@ -135,15 +476,17 @@ jobs:
 
               <application
                   android:allowBackup="true"
-                  android:icon="@drawable/ic_app"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:label="Cloner Shortcut"
                   android:supportsRtl="true"
-                  android:theme="@style/Theme.AppCompat.NoActionBar">
+                  android:theme="@style/Theme.ClonerShortcut">
 
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
-                      android:launchMode="singleTask">
+                      android:launchMode="singleTask"
+                      android:windowSoftInputMode="adjustResize">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -191,7 +534,7 @@ jobs:
               val text: String,
               val x: Int,
               val y: Int,
-              val delayMs: Long = 900L
+              val delayMs: Long = 800L
           )
 
           data class SavedShortcut(
@@ -228,7 +571,7 @@ jobs:
                                   text = o.optString("text", ""),
                                   x = o.optInt("x", 0),
                                   y = o.optInt("y", 0),
-                                  delayMs = o.optLong("delayMs", 900L)
+                                  delayMs = o.optLong("delayMs", 800L)
                               )
                           )
                       }
@@ -335,25 +678,363 @@ jobs:
           }
           EOF
 
+          cat << 'EOF' > app/src/main/java/com/example/clonershortcut/UiKit.kt
+          package com.example.clonershortcut
+
+          import android.animation.ObjectAnimator
+          import android.animation.PropertyValuesHolder
+          import android.animation.ValueAnimator
+          import android.content.Context
+          import android.content.res.ColorStateList
+          import android.graphics.Color
+          import android.graphics.Typeface
+          import android.graphics.drawable.Drawable
+          import android.graphics.drawable.GradientDrawable
+          import android.graphics.drawable.RippleDrawable
+          import android.view.Gravity
+          import android.view.MotionEvent
+          import android.view.View
+          import android.view.animation.OvershootInterpolator
+          import android.view.animation.PathInterpolator
+          import android.widget.FrameLayout
+          import android.widget.ImageView
+          import android.widget.LinearLayout
+          import android.widget.TextView
+          import androidx.core.content.ContextCompat
+          import androidx.core.graphics.drawable.DrawableCompat
+
+          object UiKit {
+              val BG = Color.parseColor("#09090B")
+              val SURFACE = Color.parseColor("#111115")
+              val CARD = Color.parseColor("#16161B")
+              val CARD_INNER = Color.parseColor("#0E0E12")
+              val ELEVATED = Color.parseColor("#1E1E26")
+              val STROKE = Color.parseColor("#262630")
+              val STROKE_FOCUS = Color.parseColor("#6366F1")
+
+              val TEXT_PRIMARY = Color.parseColor("#F5F5F7")
+              val TEXT_SECONDARY = Color.parseColor("#9A9AA8")
+              val TEXT_MUTED = Color.parseColor("#62626F")
+
+              val ACCENT = Color.parseColor("#6366F1")
+              val ACCENT_END = Color.parseColor("#0EA5E9")
+              val ACCENT_SOFT = Color.parseColor("#1F6366F1")
+              val ACCENT_TEXT = Color.parseColor("#A5B4FC")
+
+              val SUCCESS = Color.parseColor("#10B981")
+              val SUCCESS_SOFT = Color.parseColor("#1A10B981")
+              val DANGER = Color.parseColor("#EF4444")
+              val DANGER_SOFT = Color.parseColor("#1AEF4444")
+              val RIPPLE_LIGHT = Color.parseColor("#26FFFFFF")
+
+              val EASE_OUT_EXPO = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+
+              fun dp(context: Context, v: Int): Int = (v * context.resources.displayMetrics.density).toInt()
+              fun dpF(context: Context, v: Float): Float = v * context.resources.displayMetrics.density
+
+              fun shape(
+                  context: Context,
+                  fillColor: Int,
+                  radiusDp: Float,
+                  strokeColor: Int? = null,
+                  strokeWidthDp: Float = 1f
+              ): GradientDrawable {
+                  return GradientDrawable().apply {
+                      setColor(fillColor)
+                      cornerRadius = dpF(context, radiusDp)
+                      if (strokeColor != null) {
+                          setStroke(dpF(context, strokeWidthDp).toInt().coerceAtLeast(1), strokeColor)
+                      }
+                  }
+              }
+
+              fun topRoundedSurface(context: Context, fillColor: Int = SURFACE, radiusDp: Float = 26f): GradientDrawable {
+                  val r = dpF(context, radiusDp)
+                  return GradientDrawable().apply {
+                      setColor(fillColor)
+                      cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                  }
+              }
+
+              fun gradientShape(
+                  context: Context,
+                  startColor: Int,
+                  endColor: Int,
+                  radiusDp: Float,
+                  orientation: GradientDrawable.Orientation = GradientDrawable.Orientation.TL_BR
+              ): GradientDrawable {
+                  return GradientDrawable(orientation, intArrayOf(startColor, endColor)).apply {
+                      cornerRadius = dpF(context, radiusDp)
+                  }
+              }
+
+              fun rippleSurface(
+                  context: Context,
+                  fillColor: Int,
+                  radiusDp: Float,
+                  strokeColor: Int? = null,
+                  rippleColor: Int = RIPPLE_LIGHT
+              ): Drawable {
+                  val content = shape(context, fillColor, radiusDp, strokeColor)
+                  val mask = shape(context, Color.WHITE, radiusDp)
+                  return RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask)
+              }
+
+              fun rippleGradient(
+                  context: Context,
+                  startColor: Int,
+                  endColor: Int,
+                  radiusDp: Float
+              ): Drawable {
+                  val content = gradientShape(context, startColor, endColor, radiusDp)
+                  val mask = shape(context, Color.WHITE, radiusDp)
+                  return RippleDrawable(ColorStateList.valueOf(Color.parseColor("#38FFFFFF")), content, mask)
+              }
+
+              fun attachSpringPress(view: View, scaleDown: Float = 0.965f) {
+                  view.setOnTouchListener { v, event ->
+                      when (event.actionMasked) {
+                          MotionEvent.ACTION_DOWN -> {
+                              v.animate()
+                                  .scaleX(scaleDown)
+                                  .scaleY(scaleDown)
+                                  .setDuration(90L)
+                                  .setInterpolator(EASE_OUT_EXPO)
+                                  .start()
+                          }
+                          MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                              v.animate()
+                                  .scaleX(1f)
+                                  .scaleY(1f)
+                                  .setDuration(240L)
+                                  .setInterpolator(OvershootInterpolator(2.0f))
+                                  .start()
+                          }
+                      }
+                      false
+                  }
+              }
+
+              fun staggerReveal(context: Context, views: List<View>) {
+                  val offset = dpF(context, 22f)
+                  views.forEachIndexed { index, view ->
+                      view.alpha = 0f
+                      view.translationY = offset
+                      view.animate()
+                          .alpha(1f)
+                          .translationY(0f)
+                          .setStartDelay(index * 55L)
+                          .setDuration(420L)
+                          .setInterpolator(EASE_OUT_EXPO)
+                          .start()
+                  }
+              }
+
+              fun vectorIcon(context: Context, resId: Int, sizeDp: Int, tintColor: Int): ImageView {
+                  val d = ContextCompat.getDrawable(context, resId)?.mutate()
+                  if (d != null) {
+                      DrawableCompat.setTint(d, tintColor)
+                  }
+                  return ImageView(context).apply {
+                      layoutParams = LinearLayout.LayoutParams(dp(context, sizeDp), dp(context, sizeDp))
+                      setImageDrawable(d)
+                      scaleType = ImageView.ScaleType.FIT_CENTER
+                  }
+              }
+
+              fun iconButton(
+                  context: Context,
+                  resId: Int,
+                  iconTint: Int,
+                  bgColor: Int = ELEVATED,
+                  strokeColor: Int? = STROKE,
+                  sizeDp: Int = 40,
+                  iconSizeDp: Int = 19,
+                  onClick: () -> Unit
+              ): FrameLayout {
+                  val box = FrameLayout(context).apply {
+                      layoutParams = LinearLayout.LayoutParams(dp(context, sizeDp), dp(context, sizeDp))
+                      background = rippleSurface(context, bgColor, sizeDp / 2f, strokeColor)
+                      isClickable = true
+                      isFocusable = true
+                      setOnClickListener { onClick() }
+                  }
+                  val iv = vectorIcon(context, resId, iconSizeDp, iconTint).apply {
+                      layoutParams = FrameLayout.LayoutParams(dp(context, iconSizeDp), dp(context, iconSizeDp), Gravity.CENTER)
+                  }
+                  box.addView(iv)
+                  attachSpringPress(box, 0.92f)
+                  return box
+              }
+
+              fun primaryButton(
+                  context: Context,
+                  label: String,
+                  iconResId: Int? = null,
+                  startColor: Int = ACCENT,
+                  endColor: Int = ACCENT_END,
+                  onClick: () -> Unit
+              ): LinearLayout {
+                  val btn = LinearLayout(context).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER
+                      setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14))
+                      background = rippleGradient(context, startColor, endColor, 16f)
+                      elevation = dpF(context, 4f)
+                      isClickable = true
+                      isFocusable = true
+                      setOnClickListener { onClick() }
+                  }
+                  if (iconResId != null) {
+                      val iv = vectorIcon(context, iconResId, 18, Color.WHITE).apply {
+                          (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(context, 8)
+                      }
+                      btn.addView(iv)
+                  }
+                  btn.addView(TextView(context).apply {
+                      text = label
+                      textSize = 14f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(Color.WHITE)
+                      letterSpacing = 0.01f
+                  })
+                  attachSpringPress(btn, 0.965f)
+                  return btn
+              }
+
+              fun secondaryButton(
+                  context: Context,
+                  label: String,
+                  iconResId: Int? = null,
+                  textColor: Int = TEXT_PRIMARY,
+                  bgColor: Int = ELEVATED,
+                  strokeColor: Int? = STROKE,
+                  onClick: () -> Unit
+              ): LinearLayout {
+                  val btn = LinearLayout(context).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER
+                      setPadding(dp(context, 14), dp(context, 13), dp(context, 14), dp(context, 13))
+                      background = rippleSurface(context, bgColor, 16f, strokeColor)
+                      isClickable = true
+                      isFocusable = true
+                      setOnClickListener { onClick() }
+                  }
+                  if (iconResId != null) {
+                      val iv = vectorIcon(context, iconResId, 17, textColor).apply {
+                          (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(context, 8)
+                      }
+                      btn.addView(iv)
+                  }
+                  btn.addView(TextView(context).apply {
+                      text = label
+                      textSize = 13.5f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(textColor)
+                  })
+                  attachSpringPress(btn, 0.965f)
+                  return btn
+              }
+
+              fun makePulseIndicator(context: Context): Pair<FrameLayout, (Int) -> Unit> {
+                  val size = dp(context, 22)
+                  val container = FrameLayout(context).apply {
+                      layoutParams = LinearLayout.LayoutParams(size, size)
+                  }
+                  val ring = View(context).apply {
+                      layoutParams = FrameLayout.LayoutParams(size, size, Gravity.CENTER)
+                  }
+                  val coreSize = dp(context, 9)
+                  val core = View(context).apply {
+                      layoutParams = FrameLayout.LayoutParams(coreSize, coreSize, Gravity.CENTER)
+                  }
+                  container.addView(ring)
+                  container.addView(core)
+
+                  val anim = ObjectAnimator.ofPropertyValuesHolder(
+                      ring,
+                      PropertyValuesHolder.ofFloat(View.SCALE_X, 0.6f, 1.35f),
+                      PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.6f, 1.35f),
+                      PropertyValuesHolder.ofFloat(View.ALPHA, 0.65f, 0f)
+                  ).apply {
+                      duration = 1500L
+                      repeatCount = ValueAnimator.INFINITE
+                      interpolator = EASE_OUT_EXPO
+                  }
+                  anim.start()
+
+                  val setColor: (Int) -> Unit = { color ->
+                      ring.background = shape(context, color, 20f)
+                      core.background = shape(context, color, 20f)
+                  }
+                  return Pair(container, setColor)
+              }
+
+              fun sheetHandle(context: Context): View {
+                  return View(context).apply {
+                      layoutParams = LinearLayout.LayoutParams(dp(context, 40), dp(context, 4)).apply {
+                          gravity = Gravity.CENTER_HORIZONTAL
+                          topMargin = dp(context, 4)
+                          bottomMargin = dp(context, 14)
+                      }
+                      background = shape(context, Color.parseColor("#3A3A46"), 4f)
+                  }
+              }
+
+              fun stepHeader(context: Context, stepNum: String, title: String): LinearLayout {
+                  val row = LinearLayout(context).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(0, 0, 0, dp(context, 12))
+                  }
+                  val badge = TextView(context).apply {
+                      text = stepNum
+                      textSize = 11f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(ACCENT_TEXT)
+                      gravity = Gravity.CENTER
+                      layoutParams = LinearLayout.LayoutParams(dp(context, 22), dp(context, 22)).apply {
+                          marginEnd = dp(context, 9)
+                      }
+                      background = shape(context, ACCENT_SOFT, 11f, Color.parseColor("#446366F1"))
+                  }
+                  val tv = TextView(context).apply {
+                      text = title
+                      textSize = 14f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(TEXT_PRIMARY)
+                      letterSpacing = 0.01f
+                  }
+                  row.addView(badge)
+                  row.addView(tv)
+                  return row
+              }
+
+              fun vSpace(context: Context, dpSize: Int): View = View(context).apply {
+                  layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(context, dpSize))
+              }
+          }
+          EOF
+
           cat << 'EOF' > app/src/main/java/com/example/clonershortcut/IconStudio.kt
           package com.example.clonershortcut
 
-          import android.app.AlertDialog
           import android.content.Context
           import android.graphics.*
           import android.graphics.drawable.Drawable
-          import android.graphics.drawable.GradientDrawable
           import android.view.Gravity
           import android.view.View
           import android.widget.*
+          import com.google.android.material.bottomsheet.BottomSheetBehavior
+          import com.google.android.material.bottomsheet.BottomSheetDialog
 
           enum class IconShape { CIRCLE, ROUNDED, SQUARE }
 
           enum class IconCategory(val title: String) {
-              BD_BANK("🏦 BD ব্যাংক"),
-              POPULAR("⭐ জনপ্রিয়"),
-              INSTALLED("📱 ফোনের অ্যাপ"),
-              SYMBOL("✨ সিম্বল")
+              BD_BANK("BD ব্যাংক"),
+              POPULAR("জনপ্রিয়"),
+              INSTALLED("ফোনের অ্যাপ"),
+              SYMBOL("সিম্বল")
           }
 
           data class IconPreset(
@@ -485,7 +1166,7 @@ jobs:
                   } else {
                       val fillColor = config.bgColor
                           ?: preset?.let { Color.parseColor(it.bgHex) }
-                          ?: Color.parseColor("#1E293B")
+                          ?: Color.parseColor("#18181F")
                       bgPaint.color = fillColor
                       canvas.drawRect(rect, bgPaint)
                   }
@@ -845,16 +1526,9 @@ jobs:
                   onRequestGallery: () -> Unit,
                   onApply: (Bitmap) -> Unit
               ) {
-                  val d = context.resources.displayMetrics.density
-                  fun dp(v: Int): Int = (v * d).toInt()
-                  fun rounded(hex: String, rDp: Int, strokeHex: String? = null): GradientDrawable {
-                      return GradientDrawable().apply {
-                          setColor(Color.parseColor(hex))
-                          cornerRadius = dp(rDp).toFloat()
-                          if (strokeHex != null) setStroke(dp(1), Color.parseColor(strokeHex))
-                      }
-                  }
+                  fun dp(v: Int): Int = UiKit.dp(context, v)
 
+                  val dialog = BottomSheetDialog(context)
                   val config = IconConfig(
                       preset = if (initialBitmap == null) IconCatalog.presets.first() else null,
                       customBitmap = initialBitmap,
@@ -864,80 +1538,101 @@ jobs:
 
                   val root = LinearLayout(context).apply {
                       orientation = LinearLayout.VERTICAL
-                      setBackgroundColor(Color.parseColor("#0B1120"))
-                      setPadding(dp(14), dp(14), dp(14), dp(14))
+                      setPadding(dp(18), dp(10), dp(18), dp(22))
+                      background = UiKit.topRoundedSurface(context)
                   }
 
-                  val topRow = LinearLayout(context).apply {
+                  root.addView(UiKit.sheetHandle(context))
+
+                  val previewCard = LinearLayout(context).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
-                      setPadding(dp(10), dp(10), dp(10), dp(10))
-                      background = rounded("#1E293B", 16, "#334155")
+                      setPadding(dp(14), dp(14), dp(14), dp(14))
+                      background = UiKit.shape(context, UiKit.CARD, 20f, UiKit.STROKE)
                   }
 
-                  val previewIv = ImageView(context).apply {
+                  val previewFrame = FrameLayout(context).apply {
                       layoutParams = LinearLayout.LayoutParams(dp(74), dp(74)).apply { marginEnd = dp(14) }
+                      background = UiKit.shape(context, UiKit.CARD_INNER, 20f, UiKit.STROKE)
+                      setPadding(dp(5), dp(5), dp(5), dp(5))
                   }
+                  val previewIv = ImageView(context).apply {
+                      layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                  }
+                  previewFrame.addView(previewIv)
 
-                  fun updatePreview() {
+                  fun updatePreview(animate: Boolean = false) {
                       previewIv.setImageBitmap(IconRenderer.render(config, 256))
+                      if (animate) {
+                          previewIv.scaleX = 0.88f
+                          previewIv.scaleY = 0.88f
+                          previewIv.animate()
+                              .scaleX(1f)
+                              .scaleY(1f)
+                              .setDuration(220L)
+                              .setInterpolator(UiKit.EASE_OUT_EXPO)
+                              .start()
+                      }
                   }
 
-                  val topCol = LinearLayout(context).apply {
+                  val headerCol = LinearLayout(context).apply {
                       orientation = LinearLayout.VERTICAL
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
-                  topCol.addView(TextView(context).apply {
-                      text = "🎨 আইকন ও কালার স্টুডিও"
-                      textSize = 16f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.WHITE)
+                  headerCol.addView(TextView(context).apply {
+                      text = "আইকন ও কালার স্টুডিও"
+                      textSize = 16.5f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(UiKit.TEXT_PRIMARY)
                   })
-                  topCol.addView(TextView(context).apply {
-                      text = "BD ব্যাংক, জনপ্রিয় অ্যাপ বা ফোনের আইকন বেছে কালার ও সাইজ অ্যাডজাস্ট করুন"
-                      textSize = 11.5f
-                      setTextColor(Color.parseColor("#94A3B8"))
-                      setPadding(0, dp(2), 0, dp(6))
+                  headerCol.addView(TextView(context).apply {
+                      text = "ব্যাংক, জনপ্রিয় অ্যাপ বা গ্যালারির ছবি সাজান"
+                      textSize = 12f
+                      setTextColor(UiKit.TEXT_SECONDARY)
+                      setPadding(0, dp(2), 0, dp(9))
                   })
 
-                  var dialogRef: AlertDialog? = null
-
-                  val galleryBtn = TextView(context).apply {
-                      text = "🖼️ গ্যালারি থেকে ছবি নিন"
-                      textSize = 11.5f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.parseColor("#38BDF8"))
-                      setPadding(dp(10), dp(5), dp(10), dp(5))
-                      background = rounded("#0F172A", 8, "#38BDF8")
+                  val galleryBtn = LinearLayout(context).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(dp(10), dp(6), dp(12), dp(6))
+                      background = UiKit.rippleSurface(context, UiKit.ACCENT_SOFT, 10f, Color.parseColor("#446366F1"))
                       layoutParams = LinearLayout.LayoutParams(
                           LinearLayout.LayoutParams.WRAP_CONTENT,
                           LinearLayout.LayoutParams.WRAP_CONTENT
                       )
                       setOnClickListener {
-                          dialogRef?.dismiss()
+                          dialog.dismiss()
                           onRequestGallery()
                       }
                   }
-                  topCol.addView(galleryBtn)
+                  galleryBtn.addView(UiKit.vectorIcon(context, R.drawable.ic_vec_image, 15, UiKit.ACCENT_TEXT).apply {
+                      (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6)
+                  })
+                  galleryBtn.addView(TextView(context).apply {
+                      text = "গ্যালারি থেকে নিন"
+                      textSize = 11.5f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(UiKit.ACCENT_TEXT)
+                  })
+                  UiKit.attachSpringPress(galleryBtn)
+                  headerCol.addView(galleryBtn)
 
-                  topRow.addView(previewIv)
-                  topRow.addView(topCol)
-                  root.addView(topRow)
+                  previewCard.addView(previewFrame)
+                  previewCard.addView(headerCol)
+                  root.addView(previewCard)
 
                   val tabScroll = HorizontalScrollView(context).apply {
                       isHorizontalScrollBarEnabled = false
-                      setPadding(0, dp(10), 0, dp(6))
+                      setPadding(0, dp(12), 0, dp(8))
                   }
                   val tabRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
                   val tabViews = mutableMapOf<IconCategory, TextView>()
                   var activeCategory = IconCategory.BD_BANK
 
                   val gridScroll = ScrollView(context).apply {
-                      layoutParams = LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT,
-                          dp(210)
-                      )
-                      background = rounded("#111827", 14, "#1E293B")
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200))
+                      background = UiKit.shape(context, UiKit.CARD_INNER, 18f, UiKit.STROKE)
                   }
                   val gridContainer = LinearLayout(context).apply {
                       orientation = LinearLayout.VERTICAL
@@ -957,54 +1652,57 @@ jobs:
                       gridContainer.removeAllViews()
                       for ((cat, tv) in tabViews) {
                           val sel = cat == activeCategory
-                          tv.background = rounded(if (sel) "#4F46E5" else "#1E293B", 10, if (sel) "#818CF8" else "#334155")
-                          tv.setTextColor(if (sel) Color.WHITE else Color.parseColor("#CBD5E1"))
+                          tv.background = UiKit.rippleSurface(
+                              context,
+                              if (sel) UiKit.ACCENT else UiKit.CARD,
+                              12f,
+                              if (sel) UiKit.ACCENT_TEXT else UiKit.STROKE
+                          )
+                          tv.setTextColor(if (sel) Color.WHITE else UiKit.TEXT_SECONDARY)
                       }
 
                       if (activeCategory == IconCategory.INSTALLED) {
-                          val chunks = installedApps.chunked(4)
-                          for (chunk in chunks) {
+                          for (chunk in installedApps.chunked(4)) {
                               val row = LinearLayout(context).apply {
                                   orientation = LinearLayout.HORIZONTAL
-                                  setPadding(0, dp(4), 0, dp(4))
+                                  setPadding(0, dp(3), 0, dp(3))
                               }
                               for (app in chunk) {
                                   val cell = LinearLayout(context).apply {
                                       orientation = LinearLayout.VERTICAL
                                       gravity = Gravity.CENTER
-                                      setPadding(dp(4), dp(6), dp(4), dp(6))
-                                      background = rounded("#1E293B", 12)
+                                      setPadding(dp(4), dp(8), dp(4), dp(8))
+                                      background = UiKit.rippleSurface(context, UiKit.CARD, 14f, UiKit.STROKE)
                                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                                           marginEnd = dp(6)
                                       }
                                       setOnClickListener {
                                           config.preset = null
                                           config.customBitmap = drawableToBmp(app.icon)
-                                          config.bgColor = Color.parseColor("#0F172A")
+                                          config.bgColor = UiKit.CARD_INNER
                                           config.useInstaGradient = false
                                           config.fgColor = null
                                           config.scale = 0.88f
-                                          updatePreview()
+                                          updatePreview(true)
                                       }
                                   }
+                                  UiKit.attachSpringPress(cell, 0.94f)
                                   cell.addView(ImageView(context).apply {
-                                      layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+                                      layoutParams = LinearLayout.LayoutParams(dp(38), dp(38))
                                       setImageDrawable(app.icon)
                                   })
                                   cell.addView(TextView(context).apply {
                                       text = app.label
                                       textSize = 10f
                                       maxLines = 1
-                                      setTextColor(Color.parseColor("#E2E8F0"))
+                                      setTextColor(UiKit.TEXT_SECONDARY)
                                       gravity = Gravity.CENTER
-                                      setPadding(0, dp(3), 0, 0)
+                                      setPadding(0, dp(4), 0, 0)
                                   })
                                   row.addView(cell)
                               }
                               repeat(4 - chunk.size) {
-                                  row.addView(View(context).apply {
-                                      layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-                                  })
+                                  row.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
                               }
                               gridContainer.addView(row)
                           }
@@ -1015,14 +1713,20 @@ jobs:
                       for (chunk in items.chunked(4)) {
                           val row = LinearLayout(context).apply {
                               orientation = LinearLayout.HORIZONTAL
-                              setPadding(0, dp(4), 0, dp(4))
+                              setPadding(0, dp(3), 0, dp(3))
                           }
                           for (preset in chunk) {
+                              val isSelected = config.preset?.id == preset.id && config.customBitmap == null
                               val cell = LinearLayout(context).apply {
                                   orientation = LinearLayout.VERTICAL
                                   gravity = Gravity.CENTER
-                                  setPadding(dp(4), dp(6), dp(4), dp(6))
-                                  background = rounded("#1E293B", 12)
+                                  setPadding(dp(4), dp(8), dp(4), dp(8))
+                                  background = UiKit.rippleSurface(
+                                      context,
+                                      if (isSelected) UiKit.ACCENT_SOFT else UiKit.CARD,
+                                      14f,
+                                      if (isSelected) UiKit.ACCENT else UiKit.STROKE
+                                  )
                                   layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                                       marginEnd = dp(6)
                                   }
@@ -1033,28 +1737,28 @@ jobs:
                                       config.useInstaGradient = preset.useGradient
                                       config.fgColor = null
                                       config.scale = 0.80f
-                                      updatePreview()
+                                      updatePreview(true)
+                                      renderGrid()
                                   }
                               }
+                              UiKit.attachSpringPress(cell, 0.94f)
                               val thumb = IconRenderer.render(IconConfig(preset = preset, shape = IconShape.ROUNDED), 120)
                               cell.addView(ImageView(context).apply {
-                                  layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+                                  layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
                                   setImageBitmap(thumb)
                               })
                               cell.addView(TextView(context).apply {
                                   text = preset.label
                                   textSize = 10f
                                   maxLines = 1
-                                  setTextColor(Color.parseColor("#E2E8F0"))
+                                  setTextColor(if (isSelected) UiKit.TEXT_PRIMARY else UiKit.TEXT_SECONDARY)
                                   gravity = Gravity.CENTER
-                                  setPadding(0, dp(3), 0, 0)
+                                  setPadding(0, dp(4), 0, 0)
                               })
                               row.addView(cell)
                           }
                           repeat(4 - chunk.size) {
-                              row.addView(View(context).apply {
-                                  layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-                              })
+                              row.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
                           }
                           gridContainer.addView(row)
                       }
@@ -1064,17 +1768,18 @@ jobs:
                       val tv = TextView(context).apply {
                           text = cat.title
                           textSize = 12f
-                          setTypeface(null, Typeface.BOLD)
-                          setPadding(dp(12), dp(7), dp(12), dp(7))
+                          setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                          setPadding(dp(14), dp(8), dp(14), dp(8))
                           layoutParams = LinearLayout.LayoutParams(
                               LinearLayout.LayoutParams.WRAP_CONTENT,
                               LinearLayout.LayoutParams.WRAP_CONTENT
-                          ).apply { marginEnd = dp(6) }
+                          ).apply { marginEnd = dp(8) }
                           setOnClickListener {
                               activeCategory = cat
                               renderGrid()
                           }
                       }
+                      UiKit.attachSpringPress(tv)
                       tabViews[cat] = tv
                       tabRow.addView(tv)
                   }
@@ -1083,59 +1788,64 @@ jobs:
                   root.addView(gridScroll)
 
                   val ctrlScroll = ScrollView(context).apply {
-                      layoutParams = LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT,
-                          dp(210)
-                      ).apply { topMargin = dp(8) }
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(195)).apply {
+                          topMargin = dp(10)
+                      }
                   }
                   val ctrlBox = LinearLayout(context).apply {
                       orientation = LinearLayout.VERTICAL
-                      setPadding(dp(4), dp(4), dp(4), dp(4))
+                      setPadding(dp(2), dp(2), dp(2), dp(6))
                   }
                   ctrlScroll.addView(ctrlBox)
 
-                  fun labelView(txt: String): TextView = TextView(context).apply {
+                  fun sectionLabel(txt: String): TextView = TextView(context).apply {
                       text = txt
                       textSize = 11.5f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.parseColor("#CBD5E1"))
-                      setPadding(0, dp(6), 0, dp(4))
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(UiKit.TEXT_SECONDARY)
+                      setPadding(0, dp(8), 0, dp(6))
                   }
 
-                  ctrlBox.addView(labelView("শেপ (Shape):"))
+                  ctrlBox.addView(sectionLabel("শেপ"))
                   val shapeRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
                   val shapes = listOf(IconShape.CIRCLE to "গোল", IconShape.ROUNDED to "রাউন্ডেড", IconShape.SQUARE to "বর্গ")
                   val shapeBtns = mutableListOf<TextView>()
                   fun refreshShapes() {
                       shapes.forEachIndexed { idx, pair ->
                           val on = config.shape == pair.first
-                          shapeBtns[idx].background = rounded(if (on) "#0284C7" else "#1E293B", 8, if (on) "#38BDF8" else "#334155")
-                          shapeBtns[idx].setTextColor(if (on) Color.WHITE else Color.parseColor("#94A3B8"))
+                          shapeBtns[idx].background = UiKit.rippleSurface(
+                              context,
+                              if (on) UiKit.ACCENT else UiKit.CARD,
+                              12f,
+                              if (on) UiKit.ACCENT_TEXT else UiKit.STROKE
+                          )
+                          shapeBtns[idx].setTextColor(if (on) Color.WHITE else UiKit.TEXT_SECONDARY)
                       }
                   }
                   shapes.forEachIndexed { idx, pair ->
                       val b = TextView(context).apply {
                           text = pair.second
-                          textSize = 11.5f
-                          setTypeface(null, Typeface.BOLD)
+                          textSize = 12f
+                          setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
                           gravity = Gravity.CENTER
-                          setPadding(dp(8), dp(6), dp(8), dp(6))
+                          setPadding(dp(8), dp(8), dp(8), dp(8))
                           layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                              if (idx < 2) marginEnd = dp(6)
+                              if (idx < 2) marginEnd = dp(8)
                           }
                           setOnClickListener {
                               config.shape = pair.first
                               refreshShapes()
-                              updatePreview()
+                              updatePreview(true)
                           }
                       }
+                      UiKit.attachSpringPress(b)
                       shapeBtns.add(b)
                       shapeRow.addView(b)
                   }
                   refreshShapes()
                   ctrlBox.addView(shapeRow)
 
-                  ctrlBox.addView(labelView("ব্যাকগ্রাউন্ড কালার:"))
+                  ctrlBox.addView(sectionLabel("ব্যাকগ্রাউন্ড কালার"))
                   val bgPalette = listOf(
                       "AUTO" to "আসল",
                       "GRAD" to "গ্রেডিয়েন্ট",
@@ -1151,7 +1861,7 @@ jobs:
                       "#06B6D4" to "",
                       "#4F46E5" to "",
                       "#111827" to "",
-                      "#334155" to "",
+                      "#27272A" to "",
                       "#FFFFFF" to ""
                   )
                   val bgScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
@@ -1159,15 +1869,16 @@ jobs:
                   for ((hex, lbl) in bgPalette) {
                       val dot = TextView(context).apply {
                           text = lbl
-                          textSize = 10f
+                          textSize = 10.5f
+                          setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
                           setTextColor(Color.WHITE)
                           gravity = Gravity.CENTER
-                          val w = if (lbl.isNotEmpty()) dp(54) else dp(30)
-                          layoutParams = LinearLayout.LayoutParams(w, dp(30)).apply { marginEnd = dp(6) }
+                          val w = if (lbl.isNotEmpty()) dp(60) else dp(32)
+                          layoutParams = LinearLayout.LayoutParams(w, dp(32)).apply { marginEnd = dp(8) }
                           background = when (hex) {
-                              "AUTO" -> rounded("#334155", 15, "#94A3B8")
-                              "GRAD" -> rounded("#DD2A7B", 15, "#FEDA75")
-                              else -> rounded(hex, 15, "#64748B")
+                              "AUTO" -> UiKit.rippleSurface(context, UiKit.ELEVATED, 16f, UiKit.STROKE)
+                              "GRAD" -> UiKit.rippleGradient(context, Color.parseColor("#FA7E1E"), Color.parseColor("#962FBF"), 16f)
+                              else -> UiKit.rippleSurface(context, Color.parseColor(hex), 16f, Color.parseColor("#44FFFFFF"))
                           }
                           setOnClickListener {
                               when (hex) {
@@ -1184,19 +1895,20 @@ jobs:
                                       config.useInstaGradient = false
                                   }
                               }
-                              updatePreview()
+                              updatePreview(true)
                           }
                       }
+                      UiKit.attachSpringPress(dot, 0.90f)
                       bgRow.addView(dot)
                   }
                   bgScroll.addView(bgRow)
                   ctrlBox.addView(bgScroll)
 
-                  ctrlBox.addView(labelView("আইকনের কালার:"))
+                  ctrlBox.addView(sectionLabel("আইকনের কালার"))
                   val fgPalette = listOf(
                       "AUTO" to "আসল",
                       "#FFFFFF" to "",
-                      "#0F172A" to "",
+                      "#09090B" to "",
                       "#FACC15" to "",
                       "#38BDF8" to "",
                       "#F472B6" to "",
@@ -1210,30 +1922,36 @@ jobs:
                   for ((hex, lbl) in fgPalette) {
                       val dot = TextView(context).apply {
                           text = lbl
-                          textSize = 10f
+                          textSize = 10.5f
+                          setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
                           setTextColor(Color.WHITE)
                           gravity = Gravity.CENTER
-                          val w = if (lbl.isNotEmpty()) dp(48) else dp(30)
-                          layoutParams = LinearLayout.LayoutParams(w, dp(30)).apply { marginEnd = dp(6) }
-                          background = if (hex == "AUTO") rounded("#334155", 15, "#94A3B8") else rounded(hex, 15, "#64748B")
+                          val w = if (lbl.isNotEmpty()) dp(54) else dp(32)
+                          layoutParams = LinearLayout.LayoutParams(w, dp(32)).apply { marginEnd = dp(8) }
+                          background = if (hex == "AUTO") {
+                              UiKit.rippleSurface(context, UiKit.ELEVATED, 16f, UiKit.STROKE)
+                          } else {
+                              UiKit.rippleSurface(context, Color.parseColor(hex), 16f, Color.parseColor("#44FFFFFF"))
+                          }
                           setOnClickListener {
                               config.fgColor = if (hex == "AUTO") null else Color.parseColor(hex)
-                              updatePreview()
+                              updatePreview(true)
                           }
                       }
+                      UiKit.attachSpringPress(dot, 0.90f)
                       fgRow.addView(dot)
                   }
                   fgScroll.addView(fgRow)
                   ctrlBox.addView(fgScroll)
 
-                  ctrlBox.addView(labelView("আইকন সাইজ অ্যাডজাস্ট করুন:"))
+                  ctrlBox.addView(sectionLabel("আইকন সাইজ"))
                   val seekBar = SeekBar(context).apply {
                       max = 55
                       progress = ((config.scale - 0.45f) * 100).toInt().coerceIn(0, 55)
                       setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                           override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                               config.scale = 0.45f + (progress / 100f)
-                              updatePreview()
+                              updatePreview(false)
                           }
                           override fun onStartTrackingTouch(sb: SeekBar?) {}
                           override fun onStopTrackingTouch(sb: SeekBar?) {}
@@ -1241,72 +1959,79 @@ jobs:
                   }
                   ctrlBox.addView(seekBar)
 
-                  ctrlBox.addView(labelView("বর্ডার (ঐচ্ছিক):"))
+                  ctrlBox.addView(sectionLabel("বর্ডার"))
                   val borderRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
                   val borders = listOf(null to "নেই", Color.WHITE to "সাদা", Color.parseColor("#FACC15") to "গোল্ড", Color.parseColor("#38BDF8") to "নীল")
-                  for ((c, lbl) in borders) {
-                      borderRow.addView(TextView(context).apply {
-                          text = lbl
-                          textSize = 11f
-                          setTextColor(Color.WHITE)
+                  val borderBtns = mutableListOf<TextView>()
+                  fun refreshBorders() {
+                      borders.forEachIndexed { idx, pair ->
+                          val on = config.borderColor == pair.first
+                          borderBtns[idx].background = UiKit.rippleSurface(
+                              context,
+                              if (on) UiKit.ACCENT_SOFT else UiKit.CARD,
+                              10f,
+                              if (on) UiKit.ACCENT else UiKit.STROKE
+                          )
+                          borderBtns[idx].setTextColor(if (on) UiKit.TEXT_PRIMARY else UiKit.TEXT_SECONDARY)
+                      }
+                  }
+                  borders.forEachIndexed { idx, pair ->
+                      val b = TextView(context).apply {
+                          text = pair.second
+                          textSize = 11.5f
+                          setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
                           gravity = Gravity.CENTER
-                          setPadding(dp(8), dp(6), dp(8), dp(6))
-                          background = rounded("#1E293B", 8, "#334155")
+                          setPadding(dp(8), dp(7), dp(8), dp(7))
                           layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                              marginEnd = dp(6)
+                              if (idx < borders.size - 1) marginEnd = dp(6)
                           }
                           setOnClickListener {
-                              config.borderColor = c
-                              updatePreview()
+                              config.borderColor = pair.first
+                              refreshBorders()
+                              updatePreview(true)
                           }
-                      })
+                      }
+                      UiKit.attachSpringPress(b)
+                      borderBtns.add(b)
+                      borderRow.addView(b)
                   }
+                  refreshBorders()
                   ctrlBox.addView(borderRow)
 
                   root.addView(ctrlScroll)
 
                   val bottomRow = LinearLayout(context).apply {
                       orientation = LinearLayout.HORIZONTAL
-                      setPadding(0, dp(10), 0, 0)
+                      setPadding(0, dp(12), 0, 0)
                   }
-                  val cancelBtn = TextView(context).apply {
-                      text = "বাতিল"
-                      textSize = 13.5f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.parseColor("#CBD5E1"))
-                      gravity = Gravity.CENTER
-                      setPadding(dp(12), dp(12), dp(12), dp(12))
-                      background = rounded("#1E293B", 12, "#334155")
+                  val cancelBtn = UiKit.secondaryButton(context, "বাতিল", null, UiKit.TEXT_SECONDARY) {
+                      dialog.dismiss()
+                  }.apply {
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                          marginEnd = dp(8)
+                          marginEnd = dp(10)
                       }
-                      setOnClickListener { dialogRef?.dismiss() }
                   }
-                  val applyBtn = TextView(context).apply {
-                      text = "✓ আইকন সেট করুন"
-                      textSize = 13.5f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.WHITE)
-                      gravity = Gravity.CENTER
-                      setPadding(dp(12), dp(12), dp(12), dp(12))
-                      background = rounded("#10B981", 12)
-                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.5f)
-                      setOnClickListener {
-                          onApply(IconRenderer.render(config, 256))
-                          dialogRef?.dismiss()
-                      }
+                  val applyBtn = UiKit.primaryButton(context, "আইকন সেট করুন", R.drawable.ic_vec_check) {
+                      onApply(IconRenderer.render(config, 256))
+                      dialog.dismiss()
+                  }.apply {
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.6f)
                   }
                   bottomRow.addView(cancelBtn)
                   bottomRow.addView(applyBtn)
                   root.addView(bottomRow)
 
                   renderGrid()
-                  updatePreview()
+                  updatePreview(false)
 
-                  dialogRef = AlertDialog.Builder(context)
-                      .setView(root)
-                      .create()
-                  dialogRef?.show()
+                  dialog.setContentView(root)
+                  dialog.setOnShowListener {
+                      val bs = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                      bs?.setBackgroundColor(Color.TRANSPARENT)
+                  }
+                  dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                  dialog.behavior.skipCollapsed = true
+                  dialog.show()
               }
           }
           EOF
@@ -1319,7 +2044,6 @@ jobs:
           import android.content.Context
           import android.content.Intent
           import android.graphics.*
-          import android.graphics.drawable.GradientDrawable
           import android.os.Handler
           import android.os.Looper
           import android.view.Gravity
@@ -1351,7 +2075,7 @@ jobs:
               private var stepCountView: TextView? = null
               private var quickChipsRow: LinearLayout? = null
               private val pickedSteps = mutableListOf<TapStep>()
-              private var defaultDelayMs = 900L
+              private var defaultDelayMs = 800L
 
               private var isExecuting = false
               private var activeRunToken = 0L
@@ -1366,7 +2090,7 @@ jobs:
                       if (!isExecuting) return
                       tryExecuteCurrentStep()
                       if (isExecuting) {
-                          handler.postDelayed(this, 110L)
+                          handler.postDelayed(this, 100L)
                       }
                   }
               }
@@ -1455,10 +2179,10 @@ jobs:
                               return@post
                           }
                           pickedSteps.add(step)
-                          stepCountView?.text = "ধাপ: ${pickedSteps.size}"
+                          stepCountView?.text = "${pickedSteps.size} ধাপ"
                           val display = if (detectedText.isNotEmpty()) "\"$detectedText\"" else "($cx, $cy)"
-                          previewLabelView?.text = "✅ ধরা হয়েছে: $display — এখন '✓ সেভ করুন' চাপুন"
-                          previewLabelView?.setTextColor(Color.parseColor("#34D399"))
+                          previewLabelView?.text = "ধরা হয়েছে: $display — এখন সেভ করুন"
+                          previewLabelView?.setTextColor(UiKit.SUCCESS)
                       }
                   }
               }
@@ -1476,23 +2200,21 @@ jobs:
                       val launch = packageManager.getLaunchIntentForPackage(targetPkg)
                       if (launch == null) {
                           isPickerActive = false
-                          Toast.makeText(this, "অ্যাপটি ওপেন করা যায়নি!", Toast.LENGTH_SHORT).show()
+                          Toast.makeText(this, "অ্যাপটি ওপেন করা যায়নি", Toast.LENGTH_SHORT).show()
                           return@post
                       }
                       launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                       startActivity(launch)
 
-                      handler.postDelayed({ showPickerOverlay() }, 450L)
+                      handler.postDelayed({ showPickerOverlay() }, 420L)
                   }
               }
 
               private fun showPickerOverlay() {
                   val wm = windowManager ?: return
-                  val density = resources.displayMetrics.density
                   val screenW = resources.displayMetrics.widthPixels
                   val screenH = resources.displayMetrics.heightPixels
-
-                  fun dp(v: Int): Int = (v * density).toInt()
+                  fun dp(v: Int): Int = UiKit.dp(this, v)
 
                   val crossSize = dp(64)
                   val crossView = CrosshairView(this)
@@ -1520,6 +2242,7 @@ jobs:
                               startY = crossParams.y
                               touchX = event.rawX
                               touchY = event.rawY
+                              crossView.animate().scaleX(1.12f).scaleY(1.12f).setDuration(100L).start()
                               true
                           }
                           MotionEvent.ACTION_MOVE -> {
@@ -1532,7 +2255,8 @@ jobs:
                               updateTargetPreview()
                               true
                           }
-                          MotionEvent.ACTION_UP -> {
+                          MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                              crossView.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()
                               updateTargetPreview()
                               true
                           }
@@ -1542,12 +2266,14 @@ jobs:
 
                   val barContainer = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
-                      setPadding(dp(12), dp(10), dp(12), dp(10))
-                      background = GradientDrawable().apply {
-                          setColor(Color.parseColor("#F00F172A"))
-                          cornerRadius = dp(16).toFloat()
-                          setStroke(dp(1), Color.parseColor("#38BDF8"))
-                      }
+                      setPadding(dp(14), dp(12), dp(14), dp(12))
+                      background = UiKit.shape(
+                          this@ClonerAccessibilityService,
+                          Color.parseColor("#F2121216"),
+                          20f,
+                          Color.parseColor("#383848")
+                      )
+                      elevation = UiKit.dpF(this@ClonerAccessibilityService, 10f)
                   }
 
                   val infoRow = LinearLayout(this).apply {
@@ -1555,75 +2281,69 @@ jobs:
                       gravity = Gravity.CENTER_VERTICAL
                   }
 
+                  val targetIcon = UiKit.vectorIcon(this, R.drawable.ic_vec_target, 18, UiKit.ACCENT_TEXT).apply {
+                      (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8)
+                  }
+
                   val previewTv = TextView(this).apply {
-                      text = "👆 কাঙ্ক্ষিত অ্যাপে ট্যাপ করুন অথবা 🎯 টেনে নিন"
-                      setTextColor(Color.parseColor("#F8FAFC"))
-                      textSize = 12f
+                      text = "কাঙ্ক্ষিত অ্যাপে ট্যাপ করুন বা টার্গেট টেনে নিন"
+                      setTextColor(UiKit.TEXT_PRIMARY)
+                      textSize = 12.5f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
                       maxLines = 2
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
                   previewLabelView = previewTv
 
                   val stepTv = TextView(this).apply {
-                      text = "ধাপ: ০"
-                      setTextColor(Color.parseColor("#38BDF8"))
-                      textSize = 12f
-                      setTypeface(null, Typeface.BOLD)
-                      setPadding(dp(8), 0, 0, 0)
+                      text = "০ ধাপ"
+                      setTextColor(UiKit.ACCENT_TEXT)
+                      textSize = 11f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setPadding(dp(9), dp(4), dp(9), dp(4))
+                      background = UiKit.shape(this@ClonerAccessibilityService, UiKit.ACCENT_SOFT, 10f)
                   }
                   stepCountView = stepTv
 
+                  infoRow.addView(targetIcon)
                   infoRow.addView(previewTv)
                   infoRow.addView(stepTv)
 
                   val chipsScroll = HorizontalScrollView(this).apply {
                       isHorizontalScrollBarEnabled = false
-                      setPadding(0, dp(6), 0, dp(2))
+                      setPadding(0, dp(8), 0, dp(2))
                   }
-                  val chipsLinear = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                  }
+                  val chipsLinear = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                   quickChipsRow = chipsLinear
                   chipsScroll.addView(chipsLinear)
 
                   val btnRow = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
-                      setPadding(0, dp(6), 0, 0)
+                      setPadding(0, dp(8), 0, 0)
                   }
 
-                  fun makePillBtn(label: String, bgHex: String, onClick: () -> Unit): TextView {
-                      return TextView(this).apply {
-                          text = label
-                          setTextColor(Color.WHITE)
-                          textSize = 12f
-                          setTypeface(null, Typeface.BOLD)
-                          gravity = Gravity.CENTER
-                          setPadding(dp(10), dp(8), dp(10), dp(8))
-                          background = GradientDrawable().apply {
-                              setColor(Color.parseColor(bgHex))
-                              cornerRadius = dp(10).toFloat()
-                          }
-                          setOnClickListener { onClick() }
-                      }
-                  }
-
-                  val addCrossBtn = makePillBtn("+ 🎯 যোগ", "#2563EB") {
+                  val addCrossBtn = UiKit.secondaryButton(
+                      this, "ধাপ যোগ", R.drawable.ic_vec_plus, UiKit.TEXT_PRIMARY, UiKit.ELEVATED, UiKit.STROKE
+                  ) {
                       val step = captureCurrentCrosshairStep()
                       if (step != null) {
                           pickedSteps.add(step)
-                          stepCountView?.text = "ধাপ: ${pickedSteps.size}"
+                          stepCountView?.text = "${pickedSteps.size} ধাপ"
                           val msg = if (step.text.isNotEmpty()) "\"${step.text}\"" else "(${step.x}, ${step.y})"
-                          previewLabelView?.text = "✅ যোগ হয়েছে: $msg"
-                          previewLabelView?.setTextColor(Color.parseColor("#34D399"))
+                          previewLabelView?.text = "যোগ হয়েছে: $msg"
+                          previewLabelView?.setTextColor(UiKit.SUCCESS)
                       }
                   }.apply {
+                      setPadding(dp(10), dp(9), dp(10), dp(9))
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                          marginEnd = dp(6)
+                          marginEnd = dp(8)
                       }
                   }
 
-                  val saveBtn = makePillBtn("✓ সেভ করুন", "#10B981") {
+                  val saveBtn = UiKit.primaryButton(
+                      this, "সেভ করুন", R.drawable.ic_vec_check, UiKit.SUCCESS, Color.parseColor("#059669")
+                  ) {
                       if (pickedSteps.isEmpty()) {
                           val crossStep = captureCurrentCrosshairStep()
                           if (crossStep != null && (crosshairMoved || crossStep.text.isNotEmpty())) {
@@ -1631,10 +2351,10 @@ jobs:
                           } else {
                               Toast.makeText(
                                   this,
-                                  "আগে কাঙ্ক্ষিত অ্যাপটিতে ট্যাপ করুন অথবা নীল 🎯 চিহ্নটি টেনে আইকনের ওপর নিন!",
+                                  "আগে কাঙ্ক্ষিত অ্যাপটিতে ট্যাপ করুন বা টার্গেট আইকনের ওপর নিন",
                                   Toast.LENGTH_LONG
                               ).show()
-                              return@makePillBtn
+                              return@primaryButton
                           }
                       }
                       ShortcutStore.pendingSteps = pickedSteps.toList()
@@ -1642,12 +2362,15 @@ jobs:
                       stopPicker()
                       returnToMainApp()
                   }.apply {
-                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f).apply {
-                          marginEnd = dp(6)
+                      setPadding(dp(10), dp(9), dp(10), dp(9))
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.25f).apply {
+                          marginEnd = dp(8)
                       }
                   }
 
-                  val cancelBtn = makePillBtn("✕", "#EF4444") {
+                  val cancelBtn = UiKit.iconButton(
+                      this, R.drawable.ic_vec_close, UiKit.DANGER, UiKit.DANGER_SOFT, Color.parseColor("#44EF4444"), 38, 17
+                  ) {
                       stopPicker()
                       returnToMainApp()
                   }
@@ -1668,7 +2391,7 @@ jobs:
                       PixelFormat.TRANSLUCENT
                   ).apply {
                       gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                      y = dp(40)
+                      y = dp(42)
                   }
 
                   try {
@@ -1676,10 +2399,13 @@ jobs:
                       wm.addView(crossView, crossParams)
                       topBarView = barContainer
                       crosshairView = crossView
+                      barContainer.alpha = 0f
+                      barContainer.translationY = -dp(20).toFloat()
+                      barContainer.animate().alpha(1f).translationY(0f).setDuration(260L).setInterpolator(UiKit.EASE_OUT_EXPO).start()
                       handler.postDelayed(scanChipsRunnable, 350L)
                   } catch (e: Exception) {
                       isPickerActive = false
-                      Toast.makeText(this, "ওভারলে চালু করতে সমস্যা: ${e.message}", Toast.LENGTH_LONG).show()
+                      Toast.makeText(this, "ওভারলে চালু করা যায়নি: ${e.message}", Toast.LENGTH_LONG).show()
                   }
               }
 
@@ -1694,21 +2420,21 @@ jobs:
                   collectCandidateItems(root, detected, seen)
 
                   row.removeAllViews()
-                  val density = resources.displayMetrics.density
-                  fun dp(v: Int): Int = (v * density).toInt()
+                  fun dp(v: Int): Int = UiKit.dp(this, v)
 
                   for (item in detected.take(10)) {
                       val chip = TextView(this).apply {
-                          text = "📌 ${item.text}"
+                          text = item.text
                           textSize = 11.5f
-                          setTypeface(null, Typeface.BOLD)
-                          setTextColor(Color.WHITE)
-                          setPadding(dp(10), dp(5), dp(10), dp(5))
-                          background = GradientDrawable().apply {
-                              setColor(Color.parseColor("#1E293B"))
-                              cornerRadius = dp(10).toFloat()
-                              setStroke(dp(1), Color.parseColor("#38BDF8"))
-                          }
+                          setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                          setTextColor(UiKit.TEXT_PRIMARY)
+                          setPadding(dp(12), dp(6), dp(12), dp(6))
+                          background = UiKit.rippleSurface(
+                              this@ClonerAccessibilityService,
+                              UiKit.ELEVATED,
+                              12f,
+                              Color.parseColor("#446366F1")
+                          )
                           layoutParams = LinearLayout.LayoutParams(
                               LinearLayout.LayoutParams.WRAP_CONTENT,
                               LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1718,7 +2444,7 @@ jobs:
                               pickedSteps.add(item.copy(delayMs = defaultDelayMs))
                               ShortcutStore.pendingSteps = pickedSteps.toList()
                               ShortcutStore.pendingAutoTitle = item.text
-                              Toast.makeText(this@ClonerAccessibilityService, "\"${item.text}\" সিলেক্ট হয়েছে!", Toast.LENGTH_SHORT).show()
+                              Toast.makeText(this@ClonerAccessibilityService, "\"${item.text}\" সিলেক্ট হয়েছে", Toast.LENGTH_SHORT).show()
                               stopPicker()
                               returnToMainApp()
                           }
@@ -1792,11 +2518,11 @@ jobs:
                   val cx = (loc[0] + cv.width / 2).coerceAtLeast(1)
                   val cy = (loc[1] + cv.height / 2).coerceAtLeast(1)
                   val detected = detectLabelAt(cx, cy)
-                  previewLabelView?.setTextColor(Color.parseColor("#F8FAFC"))
+                  previewLabelView?.setTextColor(UiKit.TEXT_PRIMARY)
                   previewLabelView?.text = if (detected.isNotEmpty()) {
-                      "🎯 টার্গেট: \"$detected\" ($cx, $cy)"
+                      "টার্গেট: \"$detected\" ($cx, $cy)"
                   } else {
-                      "🎯 পজিশন: X=$cx, Y=$cy"
+                      "পজিশন: X=$cx, Y=$cy"
                   }
               }
 
@@ -1866,7 +2592,7 @@ jobs:
                       execWindowReadyAt = 0L
                       execStartedAt = System.currentTimeMillis()
                       isExecuting = true
-                      handler.postDelayed(execTickRunnable, 120L)
+                      handler.postDelayed(execTickRunnable, 110L)
                   }
               }
 
@@ -1902,7 +2628,7 @@ jobs:
                   val elapsed = now - execWindowReadyAt
                   val step = execSteps[execIndex]
 
-                  if (step.text.isNotBlank() && elapsed >= 220L) {
+                  if (step.text.isNotBlank() && elapsed >= 200L) {
                       val match = findNodeByText(root, step.text, exact = true)
                           ?: findNodeByText(root, step.text, exact = false)
                       if (match != null) {
@@ -1974,22 +2700,23 @@ jobs:
               }
 
               private class CrosshairView(context: Context) : View(context) {
-                  private val outerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.parseColor("#38BDF8")
+                  private val outerRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.parseColor("#818CF8")
                       style = Paint.Style.STROKE
-                      strokeWidth = 7f
+                      strokeWidth = 6f
                   }
-                  private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.parseColor("#2A38BDF8")
+                  private val haloFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.parseColor("#246366F1")
                       style = Paint.Style.FILL
                   }
-                  private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.parseColor("#EF4444")
-                      style = Paint.Style.FILL
+                  private val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.parseColor("#CCFFFFFF")
+                      strokeWidth = 2.5f
+                      strokeCap = Paint.Cap.ROUND
                   }
-                  private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.WHITE
-                      strokeWidth = 3f
+                  private val centerDot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                      color = Color.parseColor("#38BDF8")
+                      style = Paint.Style.FILL
                   }
 
                   override fun onDraw(canvas: Canvas) {
@@ -1997,11 +2724,13 @@ jobs:
                       val cx = width / 2f
                       val cy = height / 2f
                       val r = (minOf(width, height) / 2f) - 8f
-                      canvas.drawCircle(cx, cy, r, fillPaint)
-                      canvas.drawCircle(cx, cy, r, outerPaint)
-                      canvas.drawLine(cx - r, cy, cx + r, cy, linePaint)
-                      canvas.drawLine(cx, cy - r, cx, cy + r, linePaint)
-                      canvas.drawCircle(cx, cy, 8f, centerPaint)
+                      canvas.drawCircle(cx, cy, r, haloFill)
+                      canvas.drawCircle(cx, cy, r, outerRing)
+                      canvas.drawLine(cx - r * 0.72f, cy, cx - 12f, cy, axisPaint)
+                      canvas.drawLine(cx + 12f, cy, cx + r * 0.72f, cy, axisPaint)
+                      canvas.drawLine(cx, cy - r * 0.72f, cx, cy - 12f, axisPaint)
+                      canvas.drawLine(cx, cy + 12f, cx, cy + r * 0.72f, axisPaint)
+                      canvas.drawCircle(cx, cy, 6.5f, centerDot)
                   }
               }
           }
@@ -2033,7 +2762,7 @@ jobs:
                   }
 
                   if (targetPkg.isNullOrEmpty() || steps.isEmpty()) {
-                      Toast.makeText(this, "শর্টকাট ডেটা পাওয়া যায়নি!", Toast.LENGTH_SHORT).show()
+                      Toast.makeText(this, "শর্টকাট ডেটা পাওয়া যায়নি", Toast.LENGTH_SHORT).show()
                       finish()
                       return
                   }
@@ -2054,7 +2783,7 @@ jobs:
 
                   val launchIntent = packageManager.getLaunchIntentForPackage(targetPkg!!)
                   if (launchIntent == null) {
-                      Toast.makeText(this, "অ্যাপটি ফোনে খুঁজে পাওয়া যায়নি!", Toast.LENGTH_SHORT).show()
+                      Toast.makeText(this, "অ্যাপটি ফোনে খুঁজে পাওয়া যায়নি", Toast.LENGTH_SHORT).show()
                       finish()
                       return
                   }
@@ -2074,11 +2803,9 @@ jobs:
           cat << 'EOF' > app/src/main/java/com/example/clonershortcut/MainActivity.kt
           package com.example.clonershortcut
 
-          import android.app.AlertDialog
           import android.content.Intent
           import android.graphics.*
           import android.graphics.drawable.Drawable
-          import android.graphics.drawable.GradientDrawable
           import android.net.Uri
           import android.os.Bundle
           import android.provider.Settings
@@ -2093,6 +2820,9 @@ jobs:
           import androidx.core.content.pm.ShortcutInfoCompat
           import androidx.core.content.pm.ShortcutManagerCompat
           import androidx.core.graphics.drawable.IconCompat
+          import com.google.android.material.bottomsheet.BottomSheetBehavior
+          import com.google.android.material.bottomsheet.BottomSheetDialog
+          import com.google.android.material.snackbar.Snackbar
 
           class MainActivity : AppCompatActivity() {
 
@@ -2101,14 +2831,27 @@ jobs:
               private var currentSteps: MutableList<TapStep> = mutableListOf()
               private var customIconBitmap: Bitmap? = null
               private var selectedDelayMs: Long = 800L
+              private var activeTabIndex = 0
 
-              private lateinit var statusDotText: TextView
+              private lateinit var rootView: View
+              private lateinit var statusCard: LinearLayout
+              private lateinit var setPulseColor: (Int) -> Unit
+              private lateinit var statusTitleText: TextView
+              private lateinit var statusSubText: TextView
               private lateinit var statusActionBtn: TextView
+
+              private lateinit var tabIndicator: View
+              private lateinit var tabCreateLabel: TextView
+              private lateinit var tabSavedLabel: TextView
+              private lateinit var createContainer: LinearLayout
+              private lateinit var savedContainer: LinearLayout
+
               private lateinit var selectedAppIcon: ImageView
               private lateinit var selectedAppName: TextView
               private lateinit var selectedAppPkg: TextView
               private lateinit var stepsSummaryText: TextView
-              private lateinit var clearStepsBtn: TextView
+              private lateinit var stepsSummaryBox: LinearLayout
+              private lateinit var clearStepsBtn: View
               private lateinit var manualTextInput: EditText
               private lateinit var shortcutNameInput: EditText
               private lateinit var shortcutIconPreview: ImageView
@@ -2123,74 +2866,68 @@ jobs:
                                   val cropped = centerCropResize(raw, 256)
                                   customIconBitmap = cropped
                                   shortcutIconPreview.setImageBitmap(cropped)
-                                  Toast.makeText(this, "ছবি লোড হয়েছে! চাইলে স্টুডিও থেকে শেপ/কালার এডিট করুন।", Toast.LENGTH_SHORT).show()
+                                  showMessage("গ্যালারি থেকে আইকন লোড হয়েছে")
                               }
                           }
                       } catch (_: Exception) {
-                          Toast.makeText(this, "ছবি লোড করা যায়নি", Toast.LENGTH_SHORT).show()
+                          showMessage("ছবি লোড করা যায়নি")
                       }
                   }
               }
 
-              private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
-
-              private fun roundedBg(fillHex: String, radiusDp: Int, strokeHex: String? = null): GradientDrawable {
-                  return GradientDrawable().apply {
-                      setColor(Color.parseColor(fillHex))
-                      cornerRadius = dp(radiusDp).toFloat()
-                      if (strokeHex != null) setStroke(dp(1), Color.parseColor(strokeHex))
-                  }
-              }
+              private fun dp(v: Int): Int = UiKit.dp(this, v)
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  window.statusBarColor = Color.parseColor("#0B1120")
+                  window.statusBarColor = UiKit.BG
+                  window.navigationBarColor = UiKit.BG
 
                   val scrollView = ScrollView(this).apply {
-                      setBackgroundColor(Color.parseColor("#0B1120"))
+                      setBackgroundColor(UiKit.BG)
                       isFillViewport = true
+                      overScrollMode = View.OVER_SCROLL_NEVER
                   }
 
                   val root = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
-                      setPadding(dp(16), dp(20), dp(16), dp(32))
+                      setPadding(dp(18), dp(18), dp(18), dp(36))
                   }
+                  rootView = root
 
-                  root.addView(TextView(this).apply {
-                      text = "Cloner Shortcut"
-                      textSize = 24f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.parseColor("#F8FAFC"))
-                  })
-                  root.addView(TextView(this).apply {
-                      text = "ওয়ান-ট্যাপ ইনস্ট্যান্ট শর্টকাট + BD ব্যাংক ও জনপ্রিয় আইকন স্টুডিও"
-                      textSize = 12.5f
-                      setTextColor(Color.parseColor("#94A3B8"))
-                      setPadding(0, dp(2), 0, dp(14))
-                  })
+                  val header = buildTopHeader()
+                  val status = buildStatusBanner()
+                  val tabs = buildSegmentedTabs()
 
-                  root.addView(buildStatusCard())
-                  root.addView(vSpace(12))
-                  root.addView(buildAppPickerCard())
-                  root.addView(vSpace(12))
-                  root.addView(buildTargetPickerCard())
-                  root.addView(vSpace(12))
-                  root.addView(buildShortcutCreateCard())
-                  root.addView(vSpace(16))
+                  createContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                  val card1 = buildAppPickerCard()
+                  val card2 = buildTargetPickerCard()
+                  val card3 = buildIdentityCard()
+                  createContainer.addView(card1)
+                  createContainer.addView(UiKit.vSpace(this, 14))
+                  createContainer.addView(card2)
+                  createContainer.addView(UiKit.vSpace(this, 14))
+                  createContainer.addView(card3)
 
-                  root.addView(TextView(this).apply {
-                      text = "সেভ করা শর্টকাটসমূহ"
-                      textSize = 15f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.parseColor("#CBD5E1"))
-                      setPadding(dp(4), 0, 0, dp(8))
-                  })
-
+                  savedContainer = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      visibility = View.GONE
+                  }
                   savedListContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                  root.addView(savedListContainer)
+                  savedContainer.addView(savedListContainer)
+
+                  root.addView(header)
+                  root.addView(UiKit.vSpace(this, 16))
+                  root.addView(status)
+                  root.addView(UiKit.vSpace(this, 16))
+                  root.addView(tabs)
+                  root.addView(UiKit.vSpace(this, 16))
+                  root.addView(createContainer)
+                  root.addView(savedContainer)
 
                   scrollView.addView(root)
                   setContentView(scrollView)
+
+                  UiKit.staggerReveal(this, listOf(header, status, tabs, card1, card2, card3))
 
                   loadInstalledAppsAsync()
                   renderSavedShortcuts()
@@ -2213,174 +2950,318 @@ jobs:
                           autoMatchPresetIcon(autoName)
                       }
                       updateStepsSummaryUi()
-                      Toast.makeText(this, "টার্গেট সেভ হয়েছে! এখন টেস্ট বা হোম স্ক্রিনে যোগ করুন।", Toast.LENGTH_SHORT).show()
+                      showMessage("টার্গেট সিলেক্ট হয়েছে — এখন টেস্ট বা যোগ করুন")
                   }
               }
 
-              private fun autoMatchPresetIcon(name: String) {
-                  val lower = name.lowercase()
-                  val match = IconCatalog.presets.firstOrNull {
-                      lower.contains(it.label.lowercase()) || lower.contains(it.id)
-                  }
-                  if (match != null) {
-                      customIconBitmap = IconRenderer.render(IconConfig(preset = match, shape = IconShape.ROUNDED), 256)
-                      shortcutIconPreview.setImageBitmap(customIconBitmap)
+              private fun showMessage(msg: String) {
+                  Snackbar.make(rootView, msg, Snackbar.LENGTH_SHORT).apply {
+                      setBackgroundTint(UiKit.ELEVATED)
+                      setTextColor(UiKit.TEXT_PRIMARY)
+                      show()
                   }
               }
 
-              private fun buildCard(): LinearLayout {
-                  return LinearLayout(this).apply {
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(dp(16), dp(16), dp(16), dp(16))
-                      background = roundedBg("#1E293B", 18, "#334155")
-                  }
-              }
-
-              private fun buildStatusCard(): View {
-                  val card = buildCard()
-                  val topRow = LinearLayout(this).apply {
+              private fun buildTopHeader(): View {
+                  val row = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
 
-                  statusDotText = TextView(this).apply {
-                      text = "● Accessibility সার্ভিস বন্ধ আছে"
-                      textSize = 13.5f
-                      setTypeface(null, Typeface.BOLD)
+                  val logoView = ImageView(this).apply {
+                      layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(12) }
+                      setImageResource(R.drawable.ic_app)
+                  }
+
+                  val titleCol = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
+                  val titleRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                  }
+                  titleRow.addView(TextView(this).apply {
+                      text = "Cloner Shortcut"
+                      textSize = 20f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(UiKit.TEXT_PRIMARY)
+                      letterSpacing = -0.02f
+                  })
+                  titleRow.addView(TextView(this).apply {
+                      text = "PRO"
+                      textSize = 9.5f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(UiKit.ACCENT_TEXT)
+                      setPadding(dp(7), dp(2), dp(7), dp(2))
+                      background = UiKit.shape(this@MainActivity, UiKit.ACCENT_SOFT, 8f, Color.parseColor("#446366F1"))
+                      layoutParams = LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.WRAP_CONTENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                      ).apply { marginStart = dp(8) }
+                  })
+
+                  titleCol.addView(titleRow)
+                  titleCol.addView(TextView(this).apply {
+                      text = "ডিরেক্ট শর্টকাট ও আইকন স্টুডিও"
+                      textSize = 12f
+                      setTextColor(UiKit.TEXT_SECONDARY)
+                      setPadding(0, dp(2), 0, 0)
+                  })
+
+                  val settingsBtn = UiKit.iconButton(
+                      this, R.drawable.ic_vec_settings, UiKit.TEXT_SECONDARY, UiKit.CARD, UiKit.STROKE, 42, 20
+                  ) {
+                      startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                          data = Uri.parse("package:$packageName")
+                      })
+                  }
+
+                  row.addView(logoView)
+                  row.addView(titleCol)
+                  row.addView(settingsBtn)
+                  return row
+              }
+
+              private fun buildStatusBanner(): View {
+                  statusCard = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(dp(14), dp(13), dp(14), dp(13))
+                      background = UiKit.shape(this@MainActivity, UiKit.CARD, 18f, UiKit.STROKE)
+                  }
+
+                  val (pulseView, pulseColorSetter) = UiKit.makePulseIndicator(this)
+                  setPulseColor = pulseColorSetter
+                  (pulseView.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(10)
+
+                  val textCol = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                  }
+                  statusTitleText = TextView(this).apply {
+                      text = "অটো-ট্যাপ সার্ভিস বন্ধ আছে"
+                      textSize = 13.5f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(UiKit.TEXT_PRIMARY)
+                  }
+                  statusSubText = TextView(this).apply {
+                      text = "শর্টকাট চালানোর জন্য Accessibility চালু করুন"
+                      textSize = 11.5f
+                      setTextColor(UiKit.TEXT_SECONDARY)
+                      setPadding(0, dp(1), 0, 0)
+                  }
+                  textCol.addView(statusTitleText)
+                  textCol.addView(statusSubText)
 
                   statusActionBtn = TextView(this).apply {
                       text = "চালু করুন"
                       textSize = 12f
-                      setTypeface(null, Typeface.BOLD)
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
                       setTextColor(Color.WHITE)
-                      setPadding(dp(12), dp(6), dp(12), dp(6))
-                      background = roundedBg("#4F46E5", 10)
-                      setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                      setPadding(dp(14), dp(8), dp(14), dp(8))
+                      setOnClickListener {
+                          startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                      }
+                  }
+                  UiKit.attachSpringPress(statusActionBtn)
+
+                  statusCard.addView(pulseView)
+                  statusCard.addView(textCol)
+                  statusCard.addView(statusActionBtn)
+                  return statusCard
+              }
+
+              private fun buildSegmentedTabs(): View {
+                  val wrapper = FrameLayout(this).apply {
+                      setPadding(dp(4), dp(4), dp(4), dp(4))
+                      background = UiKit.shape(this@MainActivity, UiKit.SURFACE, 16f, UiKit.STROKE)
                   }
 
-                  topRow.addView(statusDotText)
-                  topRow.addView(statusActionBtn)
-                  card.addView(topRow)
+                  tabIndicator = View(this).apply {
+                      background = UiKit.shape(this@MainActivity, UiKit.ELEVATED, 12f, Color.parseColor("#323240"))
+                      elevation = UiKit.dpF(this@MainActivity, 2f)
+                  }
 
-                  card.addView(TextView(this).apply {
-                      text = "⚙️ App Info খুলুন (Restricted settings ও Home screen shortcuts-এর জন্য)"
-                      textSize = 11.5f
-                      setTextColor(Color.parseColor("#94A3B8"))
-                      setPadding(0, dp(8), 0, 0)
-                      setOnClickListener {
-                          startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                              data = Uri.parse("package:$packageName")
-                          })
+                  val row = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      layoutParams = FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT,
+                          dp(42)
+                      )
+                  }
+
+                  fun makeTabBtn(title: String, iconRes: Int, index: Int): Pair<LinearLayout, TextView> {
+                      val btn = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER
+                          layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                          setOnClickListener { switchTab(index) }
                       }
-                  })
-                  return card
+                      val iv = UiKit.vectorIcon(this, iconRes, 16, UiKit.TEXT_SECONDARY).apply {
+                          (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6)
+                      }
+                      val tv = TextView(this).apply {
+                          text = title
+                          textSize = 13f
+                          setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                          setTextColor(UiKit.TEXT_PRIMARY)
+                      }
+                      btn.addView(iv)
+                      btn.addView(tv)
+                      return Pair(btn, tv)
+                  }
+
+                  val (btn0, lbl0) = makeTabBtn("নতুন তৈরি", R.drawable.ic_vec_bolt, 0)
+                  val (btn1, lbl1) = makeTabBtn("সংরক্ষিত", R.drawable.ic_vec_layers, 1)
+                  tabCreateLabel = lbl0
+                  tabSavedLabel = lbl1
+
+                  row.addView(btn0)
+                  row.addView(btn1)
+
+                  wrapper.addView(tabIndicator, FrameLayout.LayoutParams(0, dp(42)))
+                  wrapper.addView(row)
+
+                  wrapper.post {
+                      val halfW = (wrapper.width - dp(8)) / 2
+                      tabIndicator.layoutParams = FrameLayout.LayoutParams(halfW, dp(42))
+                      tabIndicator.translationX = if (activeTabIndex == 0) 0f else halfW.toFloat()
+                  }
+                  return wrapper
+              }
+
+              private fun switchTab(index: Int) {
+                  if (activeTabIndex == index) return
+                  activeTabIndex = index
+
+                  val targetX = if (index == 0) 0f else tabIndicator.width.toFloat()
+                  tabIndicator.animate()
+                      .translationX(targetX)
+                      .setDuration(260L)
+                      .setInterpolator(UiKit.EASE_OUT_EXPO)
+                      .start()
+
+                  tabCreateLabel.setTextColor(if (index == 0) UiKit.TEXT_PRIMARY else UiKit.TEXT_SECONDARY)
+                  tabSavedLabel.setTextColor(if (index == 1) UiKit.TEXT_PRIMARY else UiKit.TEXT_SECONDARY)
+
+                  val incoming = if (index == 0) createContainer else savedContainer
+                  val outgoing = if (index == 0) savedContainer else createContainer
+
+                  outgoing.visibility = View.GONE
+                  incoming.visibility = View.VISIBLE
+                  incoming.alpha = 0f
+                  incoming.translationY = UiKit.dpF(this, 12f)
+                  incoming.animate()
+                      .alpha(1f)
+                      .translationY(0f)
+                      .setDuration(260L)
+                      .setInterpolator(UiKit.EASE_OUT_EXPO)
+                      .start()
+
+                  if (index == 1) renderSavedShortcuts()
+              }
+
+              private fun makeCard(): LinearLayout = LinearLayout(this).apply {
+                  orientation = LinearLayout.VERTICAL
+                  setPadding(dp(16), dp(16), dp(16), dp(16))
+                  background = UiKit.shape(this@MainActivity, UiKit.CARD, 22f, UiKit.STROKE)
               }
 
               private fun buildAppPickerCard(): View {
-                  val card = buildCard()
-                  card.addView(sectionTitle("১. মূল অ্যাপ সিলেক্ট করুন (আইকনসহ সব অ্যাপ)"))
+                  val card = makeCard()
+                  card.addView(UiKit.stepHeader(this, "১", "মূল ক্লোনার অ্যাপ নির্বাচন"))
 
                   val pickerBox = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
-                      setPadding(dp(12), dp(12), dp(12), dp(12))
-                      background = roundedBg("#0F172A", 14, "#334155")
-                      setOnClickListener { showAppPickerDialog() }
+                      setPadding(dp(12), dp(12), dp(14), dp(12))
+                      background = UiKit.rippleSurface(this@MainActivity, UiKit.CARD_INNER, 16f, UiKit.STROKE)
+                      isClickable = true
+                      isFocusable = true
+                      setOnClickListener { showAppPickerSheet() }
                   }
+                  UiKit.attachSpringPress(pickerBox)
 
+                  val iconWrap = FrameLayout(this).apply {
+                      layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(12) }
+                      background = UiKit.shape(this@MainActivity, UiKit.CARD, 14f, UiKit.STROKE)
+                      setPadding(dp(4), dp(4), dp(4), dp(4))
+                  }
                   selectedAppIcon = ImageView(this).apply {
-                      layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(12) }
+                      layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
                       setImageResource(R.drawable.ic_app)
                   }
+                  iconWrap.addView(selectedAppIcon)
 
                   val textCol = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
                   selectedAppName = TextView(this).apply {
-                      text = "অ্যাপগুলো লোড হচ্ছে..."
+                      text = "অ্যাপ লোড হচ্ছে..."
                       textSize = 15f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.parseColor("#F8FAFC"))
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(UiKit.TEXT_PRIMARY)
+                      maxLines = 1
                   }
                   selectedAppPkg = TextView(this).apply {
-                      text = "ট্যাপ করে যেকোনো অ্যাপ বাছুন"
+                      text = "ট্যাপ করে ফোনের যেকোনো অ্যাপ বাছুন"
                       textSize = 11.5f
-                      setTextColor(Color.parseColor("#94A3B8"))
+                      setTextColor(UiKit.TEXT_SECONDARY)
+                      maxLines = 1
                   }
                   textCol.addView(selectedAppName)
                   textCol.addView(selectedAppPkg)
 
-                  val changeBadge = TextView(this).apply {
-                      text = "বদলান"
-                      textSize = 12f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.parseColor("#38BDF8"))
-                      setPadding(dp(10), dp(6), dp(10), dp(6))
-                      background = roundedBg("#1E293B", 8, "#38BDF8")
-                  }
+                  val chevron = UiKit.vectorIcon(this, R.drawable.ic_vec_chevron_right, 20, UiKit.TEXT_MUTED)
 
-                  pickerBox.addView(selectedAppIcon)
+                  pickerBox.addView(iconWrap)
                   pickerBox.addView(textCol)
-                  pickerBox.addView(changeBadge)
+                  pickerBox.addView(chevron)
                   card.addView(pickerBox)
                   return card
               }
 
               private fun buildTargetPickerCard(): View {
-                  val card = buildCard()
-                  card.addView(sectionTitle("২. ভেতরের ক্লোন অ্যাপ বা পেজ সিলেক্ট করুন"))
+                  val card = makeCard()
+                  card.addView(UiKit.stepHeader(this, "২", "ভেতরের ক্লোন অ্যাপ বা পেজ"))
 
-                  card.addView(TextView(this).apply {
-                      text = "🎯 অ্যাপের ভেতর থেকে সিলেক্ট করুন"
-                      textSize = 14.5f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.WHITE)
-                      gravity = Gravity.CENTER
-                      setPadding(dp(14), dp(14), dp(14), dp(14))
-                      background = roundedBg("#4F46E5", 14)
-                      setOnClickListener { startVisualPicker() }
-                  })
-                  card.addView(vSpace(8))
+                  val pickBtn = UiKit.primaryButton(this, "অ্যাপের ভেতর থেকে টার্গেট ধরুন", R.drawable.ic_vec_target) {
+                      startVisualPicker()
+                  }
+                  card.addView(pickBtn)
+                  card.addView(UiKit.vSpace(this, 10))
 
-                  val summaryRow = LinearLayout(this).apply {
+                  stepsSummaryBox = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
-                      setPadding(dp(12), dp(10), dp(12), dp(10))
-                      background = roundedBg("#0F172A", 12, "#334155")
+                      setPadding(dp(12), dp(11), dp(10), dp(11))
+                      background = UiKit.shape(this@MainActivity, UiKit.CARD_INNER, 14f, UiKit.STROKE)
                   }
-
                   stepsSummaryText = TextView(this).apply {
-                      text = "উপরের বাটনে চেপে ক্লোনার খোলার পর সরাসরি কাঙ্ক্ষিত অ্যাপে (যেমন Instagram) ট্যাপ করুন বা উপরের 📌 বাটনে চাপ দিন।"
+                      text = "উপরের বাটনে চেপে ক্লোনার খুলে সরাসরি আপনার ক্লোন অ্যাপে ট্যাপ করুন"
                       textSize = 12f
-                      setTextColor(Color.parseColor("#94A3B8"))
+                      setTextColor(UiKit.TEXT_SECONDARY)
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
+                  clearStepsBtn = UiKit.iconButton(
+                      this, R.drawable.ic_vec_trash, UiKit.DANGER, UiKit.DANGER_SOFT, null, 34, 16
+                  ) {
+                      currentSteps.clear()
+                      updateStepsSummaryUi()
+                  }.apply { visibility = View.GONE }
 
-                  clearStepsBtn = TextView(this).apply {
-                      text = "মুছুন"
-                      textSize = 12f
-                      setTextColor(Color.parseColor("#F87171"))
-                      setPadding(dp(8), dp(4), dp(4), dp(4))
-                      visibility = View.GONE
-                      setOnClickListener {
-                          currentSteps.clear()
-                          updateStepsSummaryUi()
-                      }
-                  }
-
-                  summaryRow.addView(stepsSummaryText)
-                  summaryRow.addView(clearStepsBtn)
-                  card.addView(summaryRow)
-                  card.addView(vSpace(10))
+                  stepsSummaryBox.addView(stepsSummaryText)
+                  stepsSummaryBox.addView(clearStepsBtn)
+                  card.addView(stepsSummaryBox)
+                  card.addView(UiKit.vSpace(this, 12))
 
                   card.addView(TextView(this).apply {
-                      text = "ট্যাপের গতি (নাম মিললে অটোমেটিক ০.২ সেকেন্ডেই খুলবে):"
+                      text = "ট্যাপ স্পিড (নাম মিললে ০.২ সেকেন্ডেই খুলবে)"
                       textSize = 11.5f
-                      setTextColor(Color.parseColor("#94A3B8"))
-                      setPadding(0, 0, 0, dp(6))
+                      setTextColor(UiKit.TEXT_MUTED)
+                      setPadding(dp(2), 0, 0, dp(6))
                   })
 
                   val delayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -2390,12 +3271,13 @@ jobs:
                   fun refreshDelayChips() {
                       delays.forEachIndexed { idx, pair ->
                           val active = pair.first == selectedDelayMs
-                          delayBtns[idx].background = roundedBg(
-                              if (active) "#0284C7" else "#0F172A",
-                              10,
-                              if (active) "#38BDF8" else "#334155"
+                          delayBtns[idx].background = UiKit.rippleSurface(
+                              this,
+                              if (active) UiKit.ACCENT_SOFT else UiKit.CARD_INNER,
+                              12f,
+                              if (active) UiKit.ACCENT else UiKit.STROKE
                           )
-                          delayBtns[idx].setTextColor(if (active) Color.WHITE else Color.parseColor("#94A3B8"))
+                          delayBtns[idx].setTextColor(if (active) UiKit.ACCENT_TEXT else UiKit.TEXT_SECONDARY)
                       }
                   }
 
@@ -2403,9 +3285,9 @@ jobs:
                       val chip = TextView(this).apply {
                           text = pair.second
                           textSize = 12f
-                          setTypeface(null, Typeface.BOLD)
+                          setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
                           gravity = Gravity.CENTER
-                          setPadding(dp(8), dp(8), dp(8), dp(8))
+                          setPadding(dp(6), dp(9), dp(6), dp(9))
                           layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                               if (idx < delays.size - 1) marginEnd = dp(6)
                           }
@@ -2415,99 +3297,114 @@ jobs:
                               refreshDelayChips()
                           }
                       }
+                      UiKit.attachSpringPress(chip)
                       delayBtns.add(chip)
                       delayRow.addView(chip)
                   }
                   refreshDelayChips()
                   card.addView(delayRow)
-                  card.addView(vSpace(10))
+                  card.addView(UiKit.vSpace(this, 10))
 
-                  manualTextInput = EditText(this).apply {
-                      hint = "বিকল্প: সরাসরি ক্লোন অ্যাপের নাম লিখুন (যেমন: Instagram)"
-                      setHintTextColor(Color.parseColor("#64748B"))
-                      setTextColor(Color.parseColor("#F8FAFC"))
-                      textSize = 13f
-                      setPadding(dp(12), dp(10), dp(12), dp(10))
-                      background = roundedBg("#0F172A", 12, "#334155")
-                  }
+                  manualTextInput = makeCleanEditText("বিকল্প: ক্লোন অ্যাপের নাম লিখুন (যেমন: Instagram)")
                   card.addView(manualTextInput)
                   return card
               }
 
-              private fun buildShortcutCreateCard(): View {
-                  val card = buildCard()
-                  card.addView(sectionTitle("৩. শর্টকাটের নাম ও আইকন স্টুডিও"))
+              private fun buildIdentityCard(): View {
+                  val card = makeCard()
+                  card.addView(UiKit.stepHeader(this, "৩", "শর্টকাটের নাম ও আইকন"))
 
-                  val iconRow = LinearLayout(this).apply {
+                  val topRow = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
 
-                  shortcutIconPreview = ImageView(this).apply {
-                      layoutParams = LinearLayout.LayoutParams(dp(54), dp(54)).apply { marginEnd = dp(12) }
-                      setImageResource(R.drawable.ic_app)
+                  val previewWrap = FrameLayout(this).apply {
+                      layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginEnd = dp(12) }
+                      background = UiKit.rippleSurface(this@MainActivity, UiKit.CARD_INNER, 18f, UiKit.STROKE)
+                      setPadding(dp(4), dp(4), dp(4), dp(4))
+                      isClickable = true
+                      isFocusable = true
                       setOnClickListener { openIconStudio() }
                   }
+                  UiKit.attachSpringPress(previewWrap, 0.93f)
 
-                  shortcutNameInput = EditText(this).apply {
-                      hint = "শর্টকাটের নাম (যেমন: Instagram)"
-                      setHintTextColor(Color.parseColor("#64748B"))
-                      setTextColor(Color.parseColor("#F8FAFC"))
-                      textSize = 14f
-                      setPadding(dp(12), dp(12), dp(12), dp(12))
-                      background = roundedBg("#0F172A", 12, "#334155")
+                  shortcutIconPreview = ImageView(this).apply {
+                      layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                      setImageResource(R.drawable.ic_app)
+                  }
+
+                  val editBadge = FrameLayout(this).apply {
+                      layoutParams = FrameLayout.LayoutParams(dp(22), dp(22), Gravity.BOTTOM or Gravity.END)
+                      background = UiKit.shape(this@MainActivity, UiKit.ACCENT, 11f, UiKit.CARD, 2f)
+                  }
+                  editBadge.addView(UiKit.vectorIcon(this, R.drawable.ic_vec_edit, 11, Color.WHITE).apply {
+                      layoutParams = FrameLayout.LayoutParams(dp(11), dp(11), Gravity.CENTER)
+                  })
+
+                  previewWrap.addView(shortcutIconPreview)
+                  previewWrap.addView(editBadge)
+
+                  shortcutNameInput = makeCleanEditText("শর্টকাটের নাম (যেমন: Instagram)").apply {
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
 
-                  iconRow.addView(shortcutIconPreview)
-                  iconRow.addView(shortcutNameInput)
-                  card.addView(iconRow)
-                  card.addView(vSpace(10))
+                  topRow.addView(previewWrap)
+                  topRow.addView(shortcutNameInput)
+                  card.addView(topRow)
+                  card.addView(UiKit.vSpace(this, 10))
 
-                  card.addView(TextView(this).apply {
-                      text = "🎨 আইকন ও কালার সিলেক্ট করুন (bKash, Nagad, BD ব্যাংক, জনপ্রিয় অ্যাপ)"
-                      textSize = 12.5f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.parseColor("#38BDF8"))
-                      gravity = Gravity.CENTER
-                      setPadding(dp(10), dp(11), dp(10), dp(11))
-                      background = roundedBg("#0F172A", 12, "#38BDF8")
-                      setOnClickListener { openIconStudio() }
-                  })
-                  card.addView(vSpace(12))
+                  val studioBtn = UiKit.secondaryButton(
+                      this,
+                      "আইকন ও কালার স্টুডিও খুলুন",
+                      R.drawable.ic_vec_palette,
+                      UiKit.ACCENT_TEXT,
+                      UiKit.ACCENT_SOFT,
+                      Color.parseColor("#446366F1")
+                  ) { openIconStudio() }
+                  card.addView(studioBtn)
+                  card.addView(UiKit.vSpace(this, 14))
 
-                  val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-
-                  val testBtn = TextView(this).apply {
-                      text = "▶ টেস্ট করুন"
-                      textSize = 14f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.WHITE)
-                      gravity = Gravity.CENTER
-                      setPadding(dp(12), dp(13), dp(12), dp(13))
-                      background = roundedBg("#0284C7", 14)
+                  val actionsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  val testBtn = UiKit.secondaryButton(this, "টেস্ট", R.drawable.ic_vec_play) {
+                      runTestNow()
+                  }.apply {
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                          marginEnd = dp(8)
+                          marginEnd = dp(10)
                       }
-                      setOnClickListener { runTestNow() }
+                  }
+                  val pinBtn = UiKit.primaryButton(
+                      this, "হোম স্ক্রিনে যোগ", R.drawable.ic_vec_pin, UiKit.SUCCESS, Color.parseColor("#059669")
+                  ) {
+                      createAndPinShortcut()
+                  }.apply {
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.55f)
                   }
 
-                  val pinBtn = TextView(this).apply {
-                      text = "＋ হোম স্ক্রিনে যোগ"
-                      textSize = 14f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.WHITE)
-                      gravity = Gravity.CENTER
-                      setPadding(dp(12), dp(13), dp(12), dp(13))
-                      background = roundedBg("#10B981", 14)
-                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.3f)
-                      setOnClickListener { createAndPinShortcut() }
-                  }
-
-                  actionRow.addView(testBtn)
-                  actionRow.addView(pinBtn)
-                  card.addView(actionRow)
+                  actionsRow.addView(testBtn)
+                  actionsRow.addView(pinBtn)
+                  card.addView(actionsRow)
                   return card
+              }
+
+              private fun makeCleanEditText(hintText: String): EditText {
+                  return EditText(this).apply {
+                      hint = hintText
+                      setHintTextColor(UiKit.TEXT_MUTED)
+                      setTextColor(UiKit.TEXT_PRIMARY)
+                      textSize = 13.5f
+                      setPadding(dp(14), dp(13), dp(14), dp(13))
+                      background = UiKit.shape(this@MainActivity, UiKit.CARD_INNER, 14f, UiKit.STROKE)
+                      setOnFocusChangeListener { v, hasFocus ->
+                          v.background = UiKit.shape(
+                              this@MainActivity,
+                              UiKit.CARD_INNER,
+                              14f,
+                              if (hasFocus) UiKit.STROKE_FOCUS else UiKit.STROKE,
+                              if (hasFocus) 1.5f else 1f
+                          )
+                      }
+                  }
               }
 
               private fun openIconStudio() {
@@ -2519,35 +3416,29 @@ jobs:
                       onApply = { finalBmp ->
                           customIconBitmap = finalBmp
                           shortcutIconPreview.setImageBitmap(finalBmp)
-                          Toast.makeText(this, "আইকন সেট হয়েছে!", Toast.LENGTH_SHORT).show()
+                          showMessage("আইকন আপডেট হয়েছে")
                       }
                   )
-              }
-
-              private fun sectionTitle(text: String): TextView = TextView(this).apply {
-                  this.text = text
-                  textSize = 14f
-                  setTypeface(null, Typeface.BOLD)
-                  setTextColor(Color.parseColor("#E2E8F0"))
-                  setPadding(0, 0, 0, dp(10))
-              }
-
-              private fun vSpace(dpSize: Int): View = View(this).apply {
-                  layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(dpSize))
               }
 
               private fun refreshAccessibilityStatus() {
                   val enabled = ClonerAccessibilityService.instance != null
                   if (enabled) {
-                      statusDotText.text = "● Accessibility সার্ভিস চালু আছে"
-                      statusDotText.setTextColor(Color.parseColor("#34D399"))
+                      setPulseColor(UiKit.SUCCESS)
+                      statusTitleText.text = "অটো-ট্যাপ সার্ভিস সক্রিয়"
+                      statusSubText.text = "ওয়ান-ট্যাপ শর্টকাট প্রস্তুত আছে"
                       statusActionBtn.text = "সেটিংস"
-                      statusActionBtn.background = roundedBg("#065F46", 10)
+                      statusActionBtn.setTextColor(UiKit.SUCCESS)
+                      statusActionBtn.background = UiKit.rippleSurface(this, UiKit.SUCCESS_SOFT, 12f, Color.parseColor("#4410B981"))
+                      statusCard.background = UiKit.shape(this, UiKit.CARD, 18f, Color.parseColor("#3310B981"))
                   } else {
-                      statusDotText.text = "● Accessibility সার্ভিস বন্ধ আছে"
-                      statusDotText.setTextColor(Color.parseColor("#F87171"))
+                      setPulseColor(UiKit.DANGER)
+                      statusTitleText.text = "Accessibility সার্ভিস বন্ধ"
+                      statusSubText.text = "চালু না করলে অটো-ট্যাপ কাজ করবে না"
                       statusActionBtn.text = "চালু করুন"
-                      statusActionBtn.background = roundedBg("#DC2626", 10)
+                      statusActionBtn.setTextColor(Color.WHITE)
+                      statusActionBtn.background = UiKit.rippleSurface(this, UiKit.DANGER, 12f)
+                      statusCard.background = UiKit.shape(this, UiKit.CARD, 18f, Color.parseColor("#44EF4444"))
                   }
               }
 
@@ -2588,35 +3479,68 @@ jobs:
                   }
               }
 
-              private fun showAppPickerDialog() {
+              private fun showAppPickerSheet() {
                   if (allApps.isEmpty()) return
+                  val sheet = BottomSheetDialog(this)
                   val container = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
-                      setPadding(dp(16), dp(16), dp(16), dp(12))
-                      setBackgroundColor(Color.parseColor("#0F172A"))
+                      setPadding(dp(18), dp(10), dp(18), dp(22))
+                      background = UiKit.topRoundedSurface(this@MainActivity)
                   }
-                  container.addView(TextView(this).apply {
-                      text = "অ্যাপ বেছে নিন (${allApps.size}টি অ্যাপ)"
+                  container.addView(UiKit.sheetHandle(this))
+
+                  val headerRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(0, 0, 0, dp(12))
+                  }
+                  headerRow.addView(TextView(this).apply {
+                      text = "অ্যাপ নির্বাচন করুন"
                       textSize = 17f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.WHITE)
-                      setPadding(0, 0, 0, dp(10))
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(UiKit.TEXT_PRIMARY)
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                  })
+                  headerRow.addView(TextView(this).apply {
+                      text = "${allApps.size}টি"
+                      textSize = 11.5f
+                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                      setTextColor(UiKit.TEXT_SECONDARY)
+                      setPadding(dp(9), dp(3), dp(9), dp(3))
+                      background = UiKit.shape(this@MainActivity, UiKit.ELEVATED, 10f)
+                  })
+                  container.addView(headerRow)
+
+                  val searchBox = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(dp(12), dp(2), dp(12), dp(2))
+                      background = UiKit.shape(this@MainActivity, UiKit.CARD_INNER, 14f, UiKit.STROKE)
+                  }
+                  searchBox.addView(UiKit.vectorIcon(this, R.drawable.ic_vec_search, 18, UiKit.TEXT_MUTED).apply {
+                      (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8)
                   })
                   val searchEt = EditText(this).apply {
-                      hint = "🔍 অ্যাপের নাম লিখে খুঁজুন..."
-                      setHintTextColor(Color.parseColor("#64748B"))
-                      setTextColor(Color.WHITE)
+                      hint = "অ্যাপের নাম খুঁজুন..."
+                      setHintTextColor(UiKit.TEXT_MUTED)
+                      setTextColor(UiKit.TEXT_PRIMARY)
                       textSize = 14f
-                      setPadding(dp(12), dp(10), dp(12), dp(10))
-                      background = roundedBg("#1E293B", 12, "#334155")
+                      background = null
+                      setPadding(0, dp(11), 0, dp(11))
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
+                  searchBox.addView(searchEt)
+                  container.addView(searchBox)
+
                   var filtered = allApps.toList()
                   val listView = ListView(this).apply {
                       divider = null
+                      overScrollMode = View.OVER_SCROLL_NEVER
                       layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(420)).apply {
-                          topMargin = dp(10)
+                          topMargin = dp(12)
                       }
                   }
+
                   val adapter = object : BaseAdapter() {
                       override fun getCount(): Int = filtered.size
                       override fun getItem(pos: Int): Any = filtered[pos]
@@ -2624,15 +3548,21 @@ jobs:
                       override fun getView(pos: Int, convertView: View?, parent: ViewGroup?): View {
                           val wrapper = LinearLayout(this@MainActivity).apply {
                               orientation = LinearLayout.VERTICAL
-                              setPadding(0, dp(4), 0, dp(4))
+                              setPadding(0, dp(3), 0, dp(3))
                           }
+                          val item = filtered[pos]
+                          val isCurrent = selectedApp?.packageName == item.packageName
                           val row = LinearLayout(this@MainActivity).apply {
                               orientation = LinearLayout.HORIZONTAL
                               gravity = Gravity.CENTER_VERTICAL
-                              setPadding(dp(10), dp(10), dp(10), dp(10))
-                              background = roundedBg("#1E293B", 12)
+                              setPadding(dp(10), dp(10), dp(12), dp(10))
+                              background = UiKit.rippleSurface(
+                                  this@MainActivity,
+                                  if (isCurrent) UiKit.ACCENT_SOFT else UiKit.CARD,
+                                  14f,
+                                  if (isCurrent) UiKit.ACCENT else UiKit.STROKE
+                              )
                           }
-                          val item = filtered[pos]
                           row.addView(ImageView(this@MainActivity).apply {
                               layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) }
                               setImageDrawable(item.icon)
@@ -2643,16 +3573,21 @@ jobs:
                           }
                           col.addView(TextView(this@MainActivity).apply {
                               text = item.label
-                              textSize = 14.5f
-                              setTypeface(null, Typeface.BOLD)
-                              setTextColor(Color.WHITE)
+                              textSize = 14f
+                              setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                              setTextColor(UiKit.TEXT_PRIMARY)
+                              maxLines = 1
                           })
                           col.addView(TextView(this@MainActivity).apply {
                               text = item.packageName
                               textSize = 11f
-                              setTextColor(Color.parseColor("#94A3B8"))
+                              setTextColor(UiKit.TEXT_MUTED)
+                              maxLines = 1
                           })
                           row.addView(col)
+                          if (isCurrent) {
+                              row.addView(UiKit.vectorIcon(this@MainActivity, R.drawable.ic_vec_check, 18, UiKit.ACCENT_TEXT))
+                          }
                           wrapper.addView(row)
                           return wrapper
                       }
@@ -2664,31 +3599,46 @@ jobs:
                       override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                           val q = s?.toString()?.trim() ?: ""
                           filtered = if (q.isEmpty()) allApps else allApps.filter {
-                              it.label.contains(q, ignoreCase = true) || it.packageName.contains(q, ignoreCase = true)
+                              it.label.contains(q, true) || it.packageName.contains(q, true)
                           }
                           adapter.notifyDataSetChanged()
                       }
                       override fun afterTextChanged(s: Editable?) {}
                   })
 
-                  container.addView(searchEt)
-                  container.addView(listView)
-
-                  val dialog = AlertDialog.Builder(this).setView(container).create()
                   listView.setOnItemClickListener { _, _, position, _ ->
                       applySelectedApp(filtered[position])
                       currentSteps.clear()
                       updateStepsSummaryUi()
-                      dialog.dismiss()
+                      sheet.dismiss()
                   }
-                  dialog.show()
+
+                  container.addView(listView)
+                  sheet.setContentView(container)
+                  sheet.setOnShowListener {
+                      val bs = sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                      bs?.setBackgroundColor(Color.TRANSPARENT)
+                  }
+                  sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                  sheet.show()
+              }
+
+              private fun autoMatchPresetIcon(name: String) {
+                  val lower = name.lowercase()
+                  val match = IconCatalog.presets.firstOrNull {
+                      lower.contains(it.label.lowercase()) || lower.contains(it.id)
+                  }
+                  if (match != null) {
+                      customIconBitmap = IconRenderer.render(IconConfig(preset = match, shape = IconShape.ROUNDED), 256)
+                      shortcutIconPreview.setImageBitmap(customIconBitmap)
+                  }
               }
 
               private fun startVisualPicker() {
                   val app = selectedApp ?: return
                   val service = ClonerAccessibilityService.instance
                   if (service == null) {
-                      Toast.makeText(this, "প্রথমে উপরের লাল বাটন থেকে Accessibility চালু করুন!", Toast.LENGTH_LONG).show()
+                      showMessage("প্রথমে উপরের বাটন থেকে Accessibility চালু করুন")
                       startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                       return
                   }
@@ -2697,16 +3647,18 @@ jobs:
 
               private fun updateStepsSummaryUi() {
                   if (currentSteps.isEmpty()) {
-                      stepsSummaryText.text = "উপরের বাটনে চেপে ক্লোনার খোলার পর সরাসরি কাঙ্ক্ষিত অ্যাপে (যেমন Instagram) ট্যাপ করুন বা উপরের 📌 বাটনে চাপ দিন।"
-                      stepsSummaryText.setTextColor(Color.parseColor("#94A3B8"))
+                      stepsSummaryText.text = "উপরের বাটনে চেপে ক্লোনার খুলে সরাসরি আপনার ক্লোন অ্যাপে ট্যাপ করুন"
+                      stepsSummaryText.setTextColor(UiKit.TEXT_SECONDARY)
+                      stepsSummaryBox.background = UiKit.shape(this, UiKit.CARD_INNER, 14f, UiKit.STROKE)
                       clearStepsBtn.visibility = View.GONE
                   } else {
                       val lines = currentSteps.mapIndexed { idx, step ->
                           val labelPart = if (step.text.isNotEmpty()) "\"${step.text}\"" else "পজিশন"
-                          "ধাপ ${idx + 1}: $labelPart (X:${step.x}, Y:${step.y})"
+                          "ধাপ ${idx + 1}: $labelPart  (${step.x}, ${step.y})"
                       }
                       stepsSummaryText.text = lines.joinToString("\n")
-                      stepsSummaryText.setTextColor(Color.parseColor("#34D399"))
+                      stepsSummaryText.setTextColor(UiKit.SUCCESS)
+                      stepsSummaryBox.background = UiKit.shape(this, UiKit.SUCCESS_SOFT, 14f, Color.parseColor("#4410B981"))
                       clearStepsBtn.visibility = View.VISIBLE
                   }
               }
@@ -2724,7 +3676,7 @@ jobs:
                   val app = selectedApp ?: return
                   val steps = resolveEffectiveSteps()
                   if (steps.isEmpty()) {
-                      Toast.makeText(this, "প্রথমে ২ নম্বর থেকে টার্গেট সিলেক্ট করুন!", Toast.LENGTH_SHORT).show()
+                      showMessage("আগে ২ নম্বর থেকে টার্গেট সিলেক্ট করুন")
                       return
                   }
                   startActivity(Intent(this, LaunchActivity::class.java).apply {
@@ -2737,7 +3689,7 @@ jobs:
                   val app = selectedApp ?: return
                   val steps = resolveEffectiveSteps()
                   if (steps.isEmpty()) {
-                      Toast.makeText(this, "২ নম্বর থেকে ভেতরের অ্যাপ সিলেক্ট করুন!", Toast.LENGTH_SHORT).show()
+                      showMessage("২ নম্বর থেকে ভেতরের ক্লোন অ্যাপ সিলেক্ট করুন")
                       return
                   }
 
@@ -2772,7 +3724,7 @@ jobs:
 
               private fun pinToHomeScreen(shortcut: SavedShortcut, bmpOverride: Bitmap?) {
                   if (!ShortcutManagerCompat.isRequestPinShortcutSupported(this)) {
-                      Toast.makeText(this, "লঞ্চার শর্টকাট সাপোর্ট করে না", Toast.LENGTH_LONG).show()
+                      showMessage("লঞ্চার হোম স্ক্রিন শর্টকাট সাপোর্ট করে না")
                       return
                   }
 
@@ -2800,36 +3752,66 @@ jobs:
                   }
 
                   ShortcutManagerCompat.requestPinShortcut(this, builder.build(), null)
-                  Toast.makeText(this, "হোম স্ক্রিনে শর্টকাট পাঠানো হয়েছে!", Toast.LENGTH_SHORT).show()
+                  showMessage("হোম স্ক্রিনে শর্টকাট পাঠানো হয়েছে")
               }
 
               private fun renderSavedShortcuts() {
                   savedListContainer.removeAllViews()
                   val savedList = ShortcutStore.loadShortcuts(this)
+                  tabSavedLabel.text = if (savedList.isEmpty()) "সংরক্ষিত" else "সংরক্ষিত (${savedList.size})"
+
                   if (savedList.isEmpty()) {
-                      savedListContainer.addView(TextView(this).apply {
-                          text = "এখনো কোনো শর্টকাট সেভ করা হয়নি।"
-                          textSize = 12.5f
-                          setTextColor(Color.parseColor("#64748B"))
-                          setPadding(dp(8), dp(4), dp(8), dp(8))
+                      val emptyCard = LinearLayout(this).apply {
+                          orientation = LinearLayout.VERTICAL
+                          gravity = Gravity.CENTER
+                          setPadding(dp(24), dp(44), dp(24), dp(44))
+                          background = UiKit.shape(this@MainActivity, UiKit.CARD, 22f, UiKit.STROKE)
+                      }
+                      val iconCircle = FrameLayout(this).apply {
+                          layoutParams = LinearLayout.LayoutParams(dp(64), dp(64))
+                          background = UiKit.shape(this@MainActivity, UiKit.ACCENT_SOFT, 32f, Color.parseColor("#336366F1"))
+                      }
+                      iconCircle.addView(UiKit.vectorIcon(this, R.drawable.ic_vec_layers, 28, UiKit.ACCENT_TEXT).apply {
+                          layoutParams = FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER)
                       })
+                      emptyCard.addView(iconCircle)
+                      emptyCard.addView(TextView(this).apply {
+                          text = "কোনো শর্টকাট সংরক্ষিত নেই"
+                          textSize = 15.5f
+                          setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                          setTextColor(UiKit.TEXT_PRIMARY)
+                          setPadding(0, dp(16), 0, dp(4))
+                      })
+                      emptyCard.addView(TextView(this).apply {
+                          text = "নতুন তৈরি ট্যাব থেকে আপনার পছন্দের ক্লোন অ্যাপের শর্টকাট বানিয়ে নিন"
+                          textSize = 12.5f
+                          setTextColor(UiKit.TEXT_SECONDARY)
+                          gravity = Gravity.CENTER
+                      })
+                      savedListContainer.addView(emptyCard)
                       return
                   }
 
+                  val animatedRows = mutableListOf<View>()
                   for (item in savedList) {
                       val row = LinearLayout(this).apply {
                           orientation = LinearLayout.HORIZONTAL
                           gravity = Gravity.CENTER_VERTICAL
-                          setPadding(dp(12), dp(12), dp(12), dp(12))
-                          background = roundedBg("#1E293B", 14, "#334155")
+                          setPadding(dp(14), dp(14), dp(14), dp(14))
+                          background = UiKit.shape(this@MainActivity, UiKit.CARD, 20f, UiKit.STROKE)
                           layoutParams = LinearLayout.LayoutParams(
                               LinearLayout.LayoutParams.MATCH_PARENT,
                               LinearLayout.LayoutParams.WRAP_CONTENT
-                          ).apply { bottomMargin = dp(8) }
+                          ).apply { bottomMargin = dp(10) }
                       }
 
+                      val iconFrame = FrameLayout(this).apply {
+                          layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) }
+                          background = UiKit.shape(this@MainActivity, UiKit.CARD_INNER, 14f, UiKit.STROKE)
+                          setPadding(dp(3), dp(3), dp(3), dp(3))
+                      }
                       val iconView = ImageView(this).apply {
-                          layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(10) }
+                          layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
                           val savedBmp = ShortcutStore.loadIcon(this@MainActivity, item.id)
                           if (savedBmp != null) {
                               setImageBitmap(savedBmp)
@@ -2841,6 +3823,7 @@ jobs:
                               }
                           }
                       }
+                      iconFrame.addView(iconView)
 
                       val infoCol = LinearLayout(this).apply {
                           orientation = LinearLayout.VERTICAL
@@ -2848,49 +3831,58 @@ jobs:
                       }
                       infoCol.addView(TextView(this).apply {
                           text = item.title
-                          textSize = 14f
-                          setTypeface(null, Typeface.BOLD)
-                          setTextColor(Color.WHITE)
+                          textSize = 14.5f
+                          setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                          setTextColor(UiKit.TEXT_PRIMARY)
+                          maxLines = 1
                       })
                       infoCol.addView(TextView(this).apply {
                           text = "${item.targetAppLabel} • ${item.steps.size} ধাপ"
                           textSize = 11.5f
-                          setTextColor(Color.parseColor("#94A3B8"))
+                          setTextColor(UiKit.TEXT_SECONDARY)
+                          maxLines = 1
                       })
 
-                      fun smallBtn(txt: String, bg: String, action: () -> Unit): TextView = TextView(this).apply {
-                          text = txt
-                          textSize = 12f
-                          setTypeface(null, Typeface.BOLD)
-                          setTextColor(Color.WHITE)
-                          setPadding(dp(10), dp(6), dp(10), dp(6))
-                          background = roundedBg(bg, 8)
-                          layoutParams = LinearLayout.LayoutParams(
-                              LinearLayout.LayoutParams.WRAP_CONTENT,
-                              LinearLayout.LayoutParams.WRAP_CONTENT
-                          ).apply { marginStart = dp(6) }
-                          setOnClickListener { action() }
-                      }
-
-                      row.addView(iconView)
-                      row.addView(infoCol)
-                      row.addView(smallBtn("▶", "#0284C7") {
+                      val playBtn = UiKit.iconButton(
+                          this, R.drawable.ic_vec_play, UiKit.ACCENT_TEXT, UiKit.ACCENT_SOFT, null, 36, 15
+                      ) {
                           startActivity(Intent(this, LaunchActivity::class.java).apply {
                               putExtra("shortcut_id", item.id)
                           })
-                      })
-                      row.addView(smallBtn("পিন", "#10B981") {
+                      }.apply {
+                          (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6)
+                      }
+
+                      val pinBtn = UiKit.iconButton(
+                          this, R.drawable.ic_vec_pin, UiKit.SUCCESS, UiKit.SUCCESS_SOFT, null, 36, 16
+                      ) {
                           pinToHomeScreen(item, null)
-                      })
-                      row.addView(smallBtn("✕", "#DC2626") {
+                      }.apply {
+                          (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6)
+                      }
+
+                      val delBtn = UiKit.iconButton(
+                          this, R.drawable.ic_vec_trash, UiKit.DANGER, UiKit.DANGER_SOFT, null, 36, 16
+                      ) {
                           ShortcutStore.deleteIcon(this, item.id)
                           val updated = ShortcutStore.loadShortcuts(this).filterNot { it.id == item.id }
                           ShortcutStore.saveShortcuts(this, updated)
                           renderSavedShortcuts()
-                      })
+                          showMessage("শর্টকাট মুছে ফেলা হয়েছে")
+                      }.apply {
+                          (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6)
+                      }
+
+                      row.addView(iconFrame)
+                      row.addView(infoCol)
+                      row.addView(playBtn)
+                      row.addView(pinBtn)
+                      row.addView(delBtn)
 
                       savedListContainer.addView(row)
+                      animatedRows.add(row)
                   }
+                  UiKit.staggerReveal(this, animatedRows)
               }
 
               private fun drawableToBitmap(drawable: Drawable): Bitmap {
@@ -2913,7 +3905,7 @@ jobs:
           EOF
 
       - name: Setup Java 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -2934,7 +3926,7 @@ jobs:
         run: gradle assembleDebug
 
       - name: Upload APK
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
-          name: ClonerShortcut-APK
+          name: ClonerShortcut-Pro-APK
           path: app/build/outputs/apk/debug/app-debug.apk
