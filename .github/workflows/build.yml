@@ -1,4 +1,4 @@
-name: Build Cloner Shortcut Pro APK
+name: Build Cloner Shortcut v5 APK
 
 on:
   push:
@@ -66,8 +66,8 @@ jobs:
                   applicationId = "com.example.clonershortcut"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 4
-                  versionName = "4.0"
+                  versionCode = 5
+                  versionName = "5.0"
               }
 
               buildTypes {
@@ -275,19 +275,31 @@ jobs:
           </vector>
           EOF
 
-          cat << 'EOF' > app/src/main/res/drawable/ic_vec_target.xml
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_record.xml
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="24dp"
               android:height="24dp"
               android:viewportWidth="24"
               android:viewportHeight="24">
-              <path android:pathData="M12,12m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0"
+              <path android:pathData="M12,12m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0"
                   android:strokeColor="#FFFFFF" android:strokeWidth="1.9"/>
-              <path android:pathData="M12,12m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0"
+              <path android:pathData="M12,12m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0"
                   android:fillColor="#FFFFFF"/>
-              <path android:pathData="M12,2v3M12,19v3M2,12h3M19,12h3"
-                  android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vec_undo.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:pathData="M9,14L4,9l5,-5"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="2.1" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+              <path android:pathData="M20,20v-7a4,4 0,0 0,-4 -4H4"
+                  android:strokeColor="#FFFFFF" android:strokeWidth="2.1" android:strokeLineCap="round" android:strokeLineJoin="round"/>
           </vector>
           EOF
 
@@ -397,18 +409,6 @@ jobs:
           </vector>
           EOF
 
-          cat << 'EOF' > app/src/main/res/drawable/ic_vec_plus.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path android:pathData="M12,5v14M5,12h14"
-                  android:strokeColor="#FFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round"/>
-          </vector>
-          EOF
-
           cat << 'EOF' > app/src/main/res/drawable/ic_vec_layers.xml
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -455,7 +455,7 @@ jobs:
               android:accessibilityFlags="flagDefault|flagReportViewIds|flagRetrieveInteractiveWindows"
               android:canPerformGestures="true"
               android:canRetrieveWindowContent="true"
-              android:notificationTimeout="60" />
+              android:notificationTimeout="50" />
           EOF
 
           cat << 'EOF' > app/src/main/AndroidManifest.xml
@@ -486,7 +486,7 @@ jobs:
                       android:name=".MainActivity"
                       android:exported="true"
                       android:launchMode="singleTask"
-                      android:windowSoftInputMode="adjustResize">
+                      android:windowSoftInputMode="stateAlwaysHidden|adjustResize">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -503,7 +503,7 @@ jobs:
                   <service
                       android:name=".ClonerAccessibilityService"
                       android:exported="true"
-                      android:label="Cloner Auto Shortcut"
+                      android:label="Cloner Page Shortcut"
                       android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
                       <intent-filter>
                           <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -530,11 +530,12 @@ jobs:
               val icon: Drawable
           )
 
-          data class TapStep(
-              val text: String,
-              val x: Int,
-              val y: Int,
-              val delayMs: Long = 800L
+          // Pure semantic page step — NO X/Y coordinates saved!
+          data class PageStep(
+              val label: String,
+              val subLabel: String = "",
+              val viewId: String = "",
+              val exactOnly: Boolean = true
           )
 
           data class SavedShortcut(
@@ -542,38 +543,44 @@ jobs:
               val title: String,
               val targetPackage: String,
               val targetAppLabel: String,
-              val steps: List<TapStep>
+              val steps: List<PageStep>,
+              val speedMode: Int = 0 // 0=Fast, 1=Normal, 2=Slow
           )
 
           object JsonCodec {
-              fun stepsToJson(steps: List<TapStep>): String {
+              fun stepsToJson(steps: List<PageStep>): String {
                   val arr = JSONArray()
                   for (s in steps) {
                       arr.put(JSONObject().apply {
-                          put("text", s.text)
-                          put("x", s.x)
-                          put("y", s.y)
-                          put("delayMs", s.delayMs)
+                          put("label", s.label)
+                          put("subLabel", s.subLabel)
+                          put("viewId", s.viewId)
+                          put("exactOnly", s.exactOnly)
                       })
                   }
                   return arr.toString()
               }
 
-              fun stepsFromJson(raw: String?): List<TapStep> {
+              fun stepsFromJson(raw: String?): List<PageStep> {
                   if (raw.isNullOrBlank()) return emptyList()
-                  val result = mutableListOf<TapStep>()
+                  val result = mutableListOf<PageStep>()
                   try {
                       val arr = JSONArray(raw)
                       for (i in 0 until arr.length()) {
                           val o = arr.getJSONObject(i)
-                          result.add(
-                              TapStep(
-                                  text = o.optString("text", ""),
-                                  x = o.optInt("x", 0),
-                                  y = o.optInt("y", 0),
-                                  delayMs = o.optLong("delayMs", 800L)
+                          val lbl = o.optString("label", o.optString("text", "")).trim()
+                          val sub = o.optString("subLabel", "").trim()
+                          val vid = o.optString("viewId", "").trim()
+                          if (lbl.isNotEmpty() || sub.isNotEmpty() || vid.isNotEmpty()) {
+                              result.add(
+                                  PageStep(
+                                      label = lbl,
+                                      subLabel = sub,
+                                      viewId = vid,
+                                      exactOnly = o.optBoolean("exactOnly", true)
+                                  )
                               )
-                          )
+                          }
                       }
                   } catch (_: Exception) {
                   }
@@ -589,6 +596,7 @@ jobs:
                           put("targetPackage", item.targetPackage)
                           put("targetAppLabel", item.targetAppLabel)
                           put("steps", JSONArray(stepsToJson(item.steps)))
+                          put("speedMode", item.speedMode)
                       })
                   }
                   return arr.toString()
@@ -608,7 +616,8 @@ jobs:
                                   title = o.optString("title"),
                                   targetPackage = o.optString("targetPackage"),
                                   targetAppLabel = o.optString("targetAppLabel"),
-                                  steps = stepsFromJson(stepsArr)
+                                  steps = stepsFromJson(stepsArr),
+                                  speedMode = o.optInt("speedMode", 0)
                               )
                           )
                       }
@@ -630,9 +639,9 @@ jobs:
 
           object ShortcutStore {
               private const val PREF_NAME = "cloner_shortcut_prefs"
-              private const val KEY_SHORTCUTS = "saved_shortcuts_v3"
+              private const val KEY_SHORTCUTS = "saved_page_shortcuts_v5"
 
-              @Volatile var pendingSteps: List<TapStep>? = null
+              @Volatile var pendingSteps: List<PageStep>? = null
               @Volatile var pendingAutoTitle: String? = null
 
               fun saveShortcuts(context: Context, list: List<SavedShortcut>) {
@@ -2066,40 +2075,38 @@ jobs:
               private val handler = Handler(Looper.getMainLooper())
               private var windowManager: WindowManager? = null
 
-              private var isPickerActive = false
-              private var pickerTargetPkg: String? = null
-              private var crosshairMoved = false
-              private var topBarView: View? = null
-              private var crosshairView: View? = null
-              private var previewLabelView: TextView? = null
-              private var stepCountView: TextView? = null
-              private var quickChipsRow: LinearLayout? = null
-              private val pickedSteps = mutableListOf<TapStep>()
-              private var defaultDelayMs = 800L
+              // --- Pure Page Recorder State (Pure semantic page capture) ---
+              private var isRecorderActive = false
+              private var recorderTargetPkg: String? = null
+              private var bottomBarView: View? = null
+              private var statusTextView: TextView? = null
+              private var pathRowContainer: LinearLayout? = null
+              private var saveBtnRef: View? = null
+              private var undoBtnRef: View? = null
+              private val recordedSteps = mutableListOf<PageStep>()
+              private var lastTapRecordedAt = 0L
 
+              // --- Smart Goal-First Page Playback State ---
               private var isExecuting = false
-              private var activeRunToken = 0L
               private var execTargetPkg: String? = null
-              private var execSteps: List<TapStep> = emptyList()
-              private var execIndex = 0
-              private var execWindowReadyAt = 0L
+              private var execSteps: List<PageStep> = emptyList()
+              private var execSpeedMode = 0 // 0=Fast, 1=Normal, 2=Slow
+              private var execMinStepIndex = 0
               private var execStartedAt = 0L
+              private var execNextAllowedAt = 0L
+              private var execLastActionAt = 0L
+              private var execScrollForwardCount = 0
+              private var execScrollBackwardCount = 0
+              private var execBackAttempts = 0
+              private var execLastWindowPkg: String? = null
 
               private val execTickRunnable = object : Runnable {
                   override fun run() {
                       if (!isExecuting) return
-                      tryExecuteCurrentStep()
+                      tryExecutePageNavigation()
                       if (isExecuting) {
-                          handler.postDelayed(this, 100L)
+                          handler.postDelayed(this, 120L)
                       }
-                  }
-              }
-
-              private val scanChipsRunnable = object : Runnable {
-                  override fun run() {
-                      if (!isPickerActive) return
-                      populateQuickChips()
-                      handler.postDelayed(this, 900L)
                   }
               }
 
@@ -2111,7 +2118,7 @@ jobs:
 
               override fun onDestroy() {
                   super.onDestroy()
-                  stopPicker()
+                  stopRecorder()
                   stopExecution()
                   handler.removeCallbacksAndMessages(null)
                   instance = null
@@ -2124,263 +2131,257 @@ jobs:
               override fun onAccessibilityEvent(event: AccessibilityEvent?) {
                   if (event == null) return
 
-                  if (isPickerActive && event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+                  // 1. Page Recorder Mode: capture ONLY clicks inside the target cloner app
+                  if (isRecorderActive && event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
                       val pkg = event.packageName?.toString()
-                      if (pkg != null && pkg != packageName && pkg != "com.android.systemui") {
-                          handleDirectUserTap(event)
+                      if (pkg != null && pkg == recorderTargetPkg) {
+                          handlePageTap(event)
                       }
                       return
                   }
 
-                  if (isPickerActive && (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+                  // 2. Smart Page Playback Mode
+                  if (isExecuting && (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
                               event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)) {
-                      handler.post { populateQuickChips() }
-                  }
-
-                  if (isExecuting) {
-                      tryExecuteCurrentStep()
+                      tryExecutePageNavigation()
                   }
               }
 
-              private fun handleDirectUserTap(event: AccessibilityEvent) {
-                  val source = event.source
-                  val rect = Rect()
-                  var detectedText = ""
+              // ==================== PURE PAGE RECORDER (BOTTOM BAR, ZERO CROSSHAIR) ====================
 
-                  if (source != null) {
-                      source.getBoundsInScreen(rect)
-                      detectedText = findFirstShortText(source) ?: ""
-                      if (detectedText.isEmpty()) {
-                          val p = source.parent
-                          if (p != null) {
-                              val pr = Rect()
-                              p.getBoundsInScreen(pr)
-                              if (pr.width() < 520 && pr.height() < 520) {
-                                  detectedText = findFirstShortText(p) ?: ""
-                                  if (rect.isEmpty) rect.set(pr)
-                              }
-                          }
-                      }
-                  }
-                  if (detectedText.isEmpty() && event.text != null && event.text.isNotEmpty()) {
-                      val raw = event.text.joinToString(" ").trim()
-                      if (raw.length <= 36) detectedText = raw
-                  }
-
-                  val cx = if (!rect.isEmpty) rect.centerX() else 0
-                  val cy = if (!rect.isEmpty) rect.centerY() else 0
-
-                  if (detectedText.isNotEmpty() || (cx > 0 && cy > 0)) {
-                      val step = TapStep(text = detectedText, x = cx, y = cy, delayMs = defaultDelayMs)
-                      handler.post {
-                          if (!isPickerActive) return@post
-                          val last = pickedSteps.lastOrNull()
-                          if (last != null && last.text == step.text && Math.abs(last.x - step.x) < 20 && Math.abs(last.y - step.y) < 20) {
-                              return@post
-                          }
-                          pickedSteps.add(step)
-                          stepCountView?.text = "${pickedSteps.size} ধাপ"
-                          val display = if (detectedText.isNotEmpty()) "\"$detectedText\"" else "($cx, $cy)"
-                          previewLabelView?.text = "ধরা হয়েছে: $display — এখন সেভ করুন"
-                          previewLabelView?.setTextColor(UiKit.SUCCESS)
-                      }
-                  }
-              }
-
-              fun startPicker(targetPkg: String, delayMs: Long) {
+              fun startPageRecorder(targetPkg: String) {
                   handler.post {
                       stopExecution()
-                      stopPicker()
-                      pickedSteps.clear()
-                      pickerTargetPkg = targetPkg
-                      defaultDelayMs = delayMs
-                      crosshairMoved = false
-                      isPickerActive = true
+                      stopRecorder()
+                      recordedSteps.clear()
+                      recorderTargetPkg = targetPkg
+                      isRecorderActive = true
+                      lastTapRecordedAt = 0L
 
                       val launch = packageManager.getLaunchIntentForPackage(targetPkg)
                       if (launch == null) {
-                          isPickerActive = false
+                          isRecorderActive = false
                           Toast.makeText(this, "অ্যাপটি ওপেন করা যায়নি", Toast.LENGTH_SHORT).show()
                           return@post
                       }
                       launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                       startActivity(launch)
 
-                      handler.postDelayed({ showPickerOverlay() }, 420L)
+                      handler.postDelayed({ showBottomRecorderBar() }, 350L)
                   }
               }
 
-              private fun showPickerOverlay() {
-                  val wm = windowManager ?: return
-                  val screenW = resources.displayMetrics.widthPixels
-                  val screenH = resources.displayMetrics.heightPixels
-                  fun dp(v: Int): Int = UiKit.dp(this, v)
+              private fun handlePageTap(event: AccessibilityEvent) {
+                  val now = System.currentTimeMillis()
+                  if (now - lastTapRecordedAt < 280L) return
 
-                  val crossSize = dp(64)
-                  val crossView = CrosshairView(this)
-                  val crossParams = WindowManager.LayoutParams(
-                      crossSize,
-                      crossSize,
-                      WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                      PixelFormat.TRANSLUCENT
-                  ).apply {
-                      gravity = Gravity.TOP or Gravity.START
-                      x = (screenW - crossSize) / 2
-                      y = (screenH - crossSize) / 2
-                  }
+                  val source = event.source
+                  val texts = mutableListOf<String>()
+                  var viewId = ""
 
-                  var startX = 0
-                  var startY = 0
-                  var touchX = 0f
-                  var touchY = 0f
+                  if (source != null) {
+                      viewId = source.viewIdResourceName?.trim() ?: ""
+                      collectVisibleTexts(source, texts, 0)
 
-                  crossView.setOnTouchListener { _, event ->
-                      when (event.action) {
-                          MotionEvent.ACTION_DOWN -> {
-                              startX = crossParams.x
-                              startY = crossParams.y
-                              touchX = event.rawX
-                              touchY = event.rawY
-                              crossView.animate().scaleX(1.12f).scaleY(1.12f).setDuration(100L).start()
-                              true
+                      // If user tapped a sub-icon or empty part of a list card, inspect its compact row container
+                      if (texts.isEmpty()) {
+                          var p = source.parent
+                          var depth = 0
+                          while (p != null && depth < 3 && texts.isEmpty()) {
+                              val pr = Rect()
+                              p.getBoundsInScreen(pr)
+                              if (!pr.isEmpty && pr.height() < 420) {
+                                  collectVisibleTexts(p, texts, 0)
+                              }
+                              p = p.parent
+                              depth++
                           }
-                          MotionEvent.ACTION_MOVE -> {
-                              val dx = (event.rawX - touchX).toInt()
-                              val dy = (event.rawY - touchY).toInt()
-                              if (Math.abs(dx) > 8 || Math.abs(dy) > 8) crosshairMoved = true
-                              crossParams.x = startX + dx
-                              crossParams.y = startY + dy
-                              try { wm.updateViewLayout(crossView, crossParams) } catch (_: Exception) {}
-                              updateTargetPreview()
-                              true
-                          }
-                          MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                              crossView.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()
-                              updateTargetPreview()
-                              true
-                          }
-                          else -> false
                       }
                   }
+
+                  // Fallback to AccessibilityEvent text/contentDescription if source was recycled on fast launch
+                  if (texts.isEmpty()) {
+                      event.text?.forEach { cs ->
+                          val s = cs?.toString()?.trim()
+                          if (!s.isNullOrEmpty() && s.length <= 48) texts.add(s)
+                      }
+                      val cd = event.contentDescription?.toString()?.trim()
+                      if (!cd.isNullOrEmpty() && cd.length <= 48) texts.add(cd)
+                  }
+
+                  val cleaned = texts.map { it.trim() }
+                      .filter { it.isNotEmpty() && it.length <= 48 }
+                      .distinct()
+
+                  // Separate real item names from package-name subtitles & pure badge numbers ("34", "31")
+                  val pkgLike = cleaned.firstOrNull { isPackageLike(it) } ?: ""
+                  val nonPkg = cleaned.filter { !isPackageLike(it) }
+                  val nonNumeric = nonPkg.filter { !isPureCountBadge(it) }
+
+                  val primaryLabel = nonNumeric.firstOrNull() ?: nonPkg.firstOrNull() ?: pkgLike
+                  val secondaryLabel = when {
+                      pkgLike.isNotEmpty() && pkgLike != primaryLabel -> pkgLike
+                      nonNumeric.size >= 2 -> nonNumeric[1]
+                      else -> ""
+                  }
+
+                  // Ignore useless navigation/chrome clicks (back button, search bar, generic empty clicks)
+                  if (primaryLabel.isEmpty() && viewId.isEmpty()) return
+                  if (isIgnoredChromeLabel(primaryLabel)) return
+
+                  val step = PageStep(
+                      label = primaryLabel,
+                      subLabel = secondaryLabel,
+                      viewId = if (primaryLabel.isEmpty()) viewId else "",
+                      exactOnly = true
+                  )
+
+                  lastTapRecordedAt = now
+                  handler.post {
+                      if (!isRecorderActive) return@post
+                      val prev = recordedSteps.lastOrNull()
+                      if (prev != null && prev.label.equals(step.label, true) && prev.subLabel.equals(step.subLabel, true)) {
+                          return@post
+                      }
+                      if (recordedSteps.size >= 5) {
+                          recordedSteps.removeAt(0)
+                      }
+                      recordedSteps.add(step)
+                      refreshRecorderBarUi()
+                  }
+              }
+
+              private fun isPackageLike(s: String): Boolean {
+                  return !s.contains(" ") && s.count { it == '.' } >= 2 && s.length >= 6
+              }
+
+              private fun isPureCountBadge(s: String): Boolean {
+                  return s.length <= 3 && s.all { it.isDigit() }
+              }
+
+              private fun isIgnoredChromeLabel(s: String): Boolean {
+                  val low = s.lowercase()
+                  return low == "navigate up" || low == "back" || low == "search" || low == "সার্চ"
+              }
+
+              private fun collectVisibleTexts(node: AccessibilityNodeInfo?, out: MutableList<String>, depth: Int) {
+                  if (node == null || depth > 5 || out.size >= 8) return
+                  val t = node.text?.toString()?.trim()
+                  if (!t.isNullOrEmpty() && t.length <= 48) out.add(t)
+                  val d = node.contentDescription?.toString()?.trim()
+                  if (!d.isNullOrEmpty() && d.length <= 48) out.add(d)
+                  for (i in 0 until node.childCount) {
+                      collectVisibleTexts(node.getChild(i), out, depth + 1)
+                  }
+              }
+
+              private fun showBottomRecorderBar() {
+                  val wm = windowManager ?: return
+                  val screenW = resources.displayMetrics.widthPixels
+                  fun dp(v: Int): Int = UiKit.dp(this, v)
 
                   val barContainer = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       setPadding(dp(14), dp(12), dp(14), dp(12))
                       background = UiKit.shape(
                           this@ClonerAccessibilityService,
-                          Color.parseColor("#F2121216"),
-                          20f,
-                          Color.parseColor("#383848")
+                          Color.parseColor("#F5121216"),
+                          22f,
+                          Color.parseColor("#3A3A4A")
                       )
-                      elevation = UiKit.dpF(this@ClonerAccessibilityService, 10f)
+                      elevation = UiKit.dpF(this@ClonerAccessibilityService, 12f)
                   }
 
-                  val infoRow = LinearLayout(this).apply {
+                  // Top status line (draggable handle)
+                  val topRow = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                   }
 
-                  val targetIcon = UiKit.vectorIcon(this, R.drawable.ic_vec_target, 18, UiKit.ACCENT_TEXT).apply {
-                      (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8)
-                  }
+                  val (pulseDot, setDotColor) = UiKit.makePulseIndicator(this)
+                  setDotColor(UiKit.DANGER)
+                  (pulseDot.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8)
 
-                  val previewTv = TextView(this).apply {
-                      text = "কাঙ্ক্ষিত অ্যাপে ট্যাপ করুন বা টার্গেট টেনে নিন"
+                  val statusTv = TextView(this).apply {
+                      text = "স্বাভাবিকভাবে আপনার কাঙ্ক্ষিত পেজে ঢুকুন"
                       setTextColor(UiKit.TEXT_PRIMARY)
                       textSize = 12.5f
                       setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
-                      maxLines = 2
+                      maxLines = 1
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
-                  previewLabelView = previewTv
+                  statusTextView = statusTv
 
-                  val stepTv = TextView(this).apply {
-                      text = "০ ধাপ"
-                      setTextColor(UiKit.ACCENT_TEXT)
-                      textSize = 11f
-                      setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
-                      setPadding(dp(9), dp(4), dp(9), dp(4))
-                      background = UiKit.shape(this@ClonerAccessibilityService, UiKit.ACCENT_SOFT, 10f)
-                  }
-                  stepCountView = stepTv
+                  topRow.addView(pulseDot)
+                  topRow.addView(statusTv)
 
-                  infoRow.addView(targetIcon)
-                  infoRow.addView(previewTv)
-                  infoRow.addView(stepTv)
-
-                  val chipsScroll = HorizontalScrollView(this).apply {
+                  // Breadcrumb row showing captured pages (e.g. bKash > L077)
+                  val pathScroll = HorizontalScrollView(this).apply {
                       isHorizontalScrollBarEnabled = false
-                      setPadding(0, dp(8), 0, dp(2))
+                      setPadding(0, dp(8), 0, dp(8))
                   }
-                  val chipsLinear = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                  quickChipsRow = chipsLinear
-                  chipsScroll.addView(chipsLinear)
+                  val pathLinear = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                  }
+                  pathRowContainer = pathLinear
+                  pathScroll.addView(pathLinear)
 
+                  // Compact bottom actions: Undo | Save Page | Cancel
                   val btnRow = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
-                      setPadding(0, dp(8), 0, 0)
                   }
 
-                  val addCrossBtn = UiKit.secondaryButton(
-                      this, "ধাপ যোগ", R.drawable.ic_vec_plus, UiKit.TEXT_PRIMARY, UiKit.ELEVATED, UiKit.STROKE
+                  val undoBtn = UiKit.iconButton(
+                      this, R.drawable.ic_vec_undo, UiKit.TEXT_PRIMARY, UiKit.ELEVATED, UiKit.STROKE, 40, 18
                   ) {
-                      val step = captureCurrentCrosshairStep()
-                      if (step != null) {
-                          pickedSteps.add(step)
-                          stepCountView?.text = "${pickedSteps.size} ধাপ"
-                          val msg = if (step.text.isNotEmpty()) "\"${step.text}\"" else "(${step.x}, ${step.y})"
-                          previewLabelView?.text = "যোগ হয়েছে: $msg"
-                          previewLabelView?.setTextColor(UiKit.SUCCESS)
+                      if (recordedSteps.isNotEmpty()) {
+                          recordedSteps.removeAt(recordedSteps.lastIndex)
+                          refreshRecorderBarUi()
                       }
                   }.apply {
-                      setPadding(dp(10), dp(9), dp(10), dp(9))
+                      (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8)
+                      alpha = 0.4f
+                  }
+                  undoBtnRef = undoBtn
+
+                  val saveBtn = UiKit.primaryButton(
+                      this, "পেজ সেভ করুন", R.drawable.ic_vec_check, UiKit.SUCCESS, Color.parseColor("#059669")
+                  ) {
+                      if (recordedSteps.isEmpty()) {
+                          Toast.makeText(
+                              this,
+                              "আগে অ্যাপের ভেতরে আপনার কাঙ্ক্ষিত আইটেমে ট্যাপ করুন",
+                              Toast.LENGTH_SHORT
+                          ).show()
+                          return@primaryButton
+                      }
+                      ShortcutStore.pendingSteps = recordedSteps.toList()
+                      ShortcutStore.pendingAutoTitle = recordedSteps.lastOrNull { it.label.isNotEmpty() }?.label
+                      stopRecorder()
+                      returnToMainApp()
+                  }.apply {
+                      setPadding(dp(12), dp(10), dp(12), dp(10))
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                           marginEnd = dp(8)
                       }
                   }
-
-                  val saveBtn = UiKit.primaryButton(
-                      this, "সেভ করুন", R.drawable.ic_vec_check, UiKit.SUCCESS, Color.parseColor("#059669")
-                  ) {
-                      if (pickedSteps.isEmpty()) {
-                          val crossStep = captureCurrentCrosshairStep()
-                          if (crossStep != null && (crosshairMoved || crossStep.text.isNotEmpty())) {
-                              pickedSteps.add(crossStep)
-                          } else {
-                              Toast.makeText(
-                                  this,
-                                  "আগে কাঙ্ক্ষিত অ্যাপটিতে ট্যাপ করুন বা টার্গেট আইকনের ওপর নিন",
-                                  Toast.LENGTH_LONG
-                              ).show()
-                              return@primaryButton
-                          }
-                      }
-                      ShortcutStore.pendingSteps = pickedSteps.toList()
-                      ShortcutStore.pendingAutoTitle = pickedSteps.lastOrNull { it.text.isNotEmpty() }?.text
-                      stopPicker()
-                      returnToMainApp()
-                  }.apply {
-                      setPadding(dp(10), dp(9), dp(10), dp(9))
-                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.25f).apply {
-                          marginEnd = dp(8)
-                      }
-                  }
+                  saveBtnRef = saveBtn
 
                   val cancelBtn = UiKit.iconButton(
-                      this, R.drawable.ic_vec_close, UiKit.DANGER, UiKit.DANGER_SOFT, Color.parseColor("#44EF4444"), 38, 17
+                      this, R.drawable.ic_vec_close, UiKit.DANGER, UiKit.DANGER_SOFT, Color.parseColor("#44EF4444"), 40, 18
                   ) {
-                      stopPicker()
+                      stopRecorder()
                       returnToMainApp()
                   }
 
-                  btnRow.addView(addCrossBtn)
+                  btnRow.addView(undoBtn)
                   btnRow.addView(saveBtn)
                   btnRow.addView(cancelBtn)
 
-                  barContainer.addView(infoRow)
-                  barContainer.addView(chipsScroll)
+                  barContainer.addView(topRow)
+                  barContainer.addView(pathScroll)
                   barContainer.addView(btnRow)
 
                   val barParams = WindowManager.LayoutParams(
@@ -2390,108 +2391,100 @@ jobs:
                       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                       PixelFormat.TRANSLUCENT
                   ).apply {
-                      gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                      y = dp(42)
+                      gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                      y = dp(34)
+                  }
+
+                  // Allow user to drag the bar vertically if it ever covers a bottom button
+                  var dragStartY = 0
+                  var touchStartY = 0f
+                  topRow.setOnTouchListener { _, ev ->
+                      when (ev.actionMasked) {
+                          MotionEvent.ACTION_DOWN -> {
+                              dragStartY = barParams.y
+                              touchStartY = ev.rawY
+                              true
+                          }
+                          MotionEvent.ACTION_MOVE -> {
+                              val dy = (touchStartY - ev.rawY).toInt()
+                              barParams.y = (dragStartY + dy).coerceIn(dp(16), resources.displayMetrics.heightPixels - dp(220))
+                              try { wm.updateViewLayout(barContainer, barParams) } catch (_: Exception) {}
+                              true
+                          }
+                          else -> false
+                      }
                   }
 
                   try {
                       wm.addView(barContainer, barParams)
-                      wm.addView(crossView, crossParams)
-                      topBarView = barContainer
-                      crosshairView = crossView
+                      bottomBarView = barContainer
+                      refreshRecorderBarUi()
                       barContainer.alpha = 0f
-                      barContainer.translationY = -dp(20).toFloat()
+                      barContainer.translationY = dp(30).toFloat()
                       barContainer.animate().alpha(1f).translationY(0f).setDuration(260L).setInterpolator(UiKit.EASE_OUT_EXPO).start()
-                      handler.postDelayed(scanChipsRunnable, 350L)
                   } catch (e: Exception) {
-                      isPickerActive = false
-                      Toast.makeText(this, "ওভারলে চালু করা যায়নি: ${e.message}", Toast.LENGTH_LONG).show()
+                      isRecorderActive = false
+                      Toast.makeText(this, "রেকর্ডার চালু করা যায়নি: ${e.message}", Toast.LENGTH_LONG).show()
                   }
               }
 
-              private fun populateQuickChips() {
-                  val row = quickChipsRow ?: return
-                  val targetPkg = pickerTargetPkg ?: return
-                  val root = rootInActiveWindow ?: return
-                  if (root.packageName?.toString() != targetPkg) return
-
-                  val detected = mutableListOf<TapStep>()
-                  val seen = mutableSetOf<String>()
-                  collectCandidateItems(root, detected, seen)
-
+              private fun refreshRecorderBarUi() {
+                  val row = pathRowContainer ?: return
                   row.removeAllViews()
                   fun dp(v: Int): Int = UiKit.dp(this, v)
 
-                  for (item in detected.take(10)) {
-                      val chip = TextView(this).apply {
-                          text = item.text
+                  if (recordedSteps.isEmpty()) {
+                      statusTextView?.text = "স্বাভাবিকভাবে আপনার কাঙ্ক্ষিত পেজে ঢুকুন"
+                      statusTextView?.setTextColor(UiKit.TEXT_PRIMARY)
+                      undoBtnRef?.alpha = 0.35f
+                      row.addView(TextView(this).apply {
+                          text = "যেমন: bKash → L077 (কোনো ক্রসহেয়ার লাগবে না)"
+                          textSize = 11.5f
+                          setTextColor(UiKit.TEXT_SECONDARY)
+                      })
+                      return
+                  }
+
+                  val lastLabel = recordedSteps.last().label.ifEmpty { "পেজ" }
+                  statusTextView?.text = "ধরা হয়েছে: \"$lastLabel\" — এখন সেভ করুন"
+                  statusTextView?.setTextColor(UiKit.SUCCESS)
+                  undoBtnRef?.alpha = 1f
+
+                  recordedSteps.forEachIndexed { idx, step ->
+                      if (idx > 0) {
+                          row.addView(UiKit.vectorIcon(this, R.drawable.ic_vec_chevron_right, 14, UiKit.TEXT_MUTED).apply {
+                              (layoutParams as LinearLayout.LayoutParams).apply {
+                                  marginStart = dp(4)
+                                  marginEnd = dp(4)
+                              }
+                          })
+                      }
+                      val isLast = idx == recordedSteps.lastIndex
+                      row.addView(TextView(this).apply {
+                          text = step.label.ifEmpty { step.subLabel.ifEmpty { "পেজ" } }
                           textSize = 11.5f
                           setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
-                          setTextColor(UiKit.TEXT_PRIMARY)
-                          setPadding(dp(12), dp(6), dp(12), dp(6))
-                          background = UiKit.rippleSurface(
+                          setTextColor(if (isLast) UiKit.SUCCESS else UiKit.TEXT_PRIMARY)
+                          setPadding(dp(10), dp(5), dp(10), dp(5))
+                          background = UiKit.shape(
                               this@ClonerAccessibilityService,
-                              UiKit.ELEVATED,
-                              12f,
-                              Color.parseColor("#446366F1")
+                              if (isLast) UiKit.SUCCESS_SOFT else UiKit.ELEVATED,
+                              10f,
+                              if (isLast) Color.parseColor("#4410B981") else UiKit.STROKE
                           )
-                          layoutParams = LinearLayout.LayoutParams(
-                              LinearLayout.LayoutParams.WRAP_CONTENT,
-                              LinearLayout.LayoutParams.WRAP_CONTENT
-                          ).apply { marginEnd = dp(6) }
-                          setOnClickListener {
-                              pickedSteps.clear()
-                              pickedSteps.add(item.copy(delayMs = defaultDelayMs))
-                              ShortcutStore.pendingSteps = pickedSteps.toList()
-                              ShortcutStore.pendingAutoTitle = item.text
-                              Toast.makeText(this@ClonerAccessibilityService, "\"${item.text}\" সিলেক্ট হয়েছে", Toast.LENGTH_SHORT).show()
-                              stopPicker()
-                              returnToMainApp()
-                          }
-                      }
-                      row.addView(chip)
+                      })
                   }
               }
 
-              private fun collectCandidateItems(
-                  node: AccessibilityNodeInfo?,
-                  out: MutableList<TapStep>,
-                  seen: MutableSet<String>
-              ) {
-                  if (node == null || out.size >= 12) return
-                  val txt = node.text?.toString()?.trim()
-                  if (!txt.isNullOrEmpty() && txt.length in 2..24 && !txt.equals("Clone Master", true) && !txt.equals("Confirm", true)) {
-                      val r = Rect()
-                      node.getBoundsInScreen(r)
-                      if (!r.isEmpty && r.top > 120 && r.width() < 500 && seen.add(txt.lowercase())) {
-                          val p = node.parent
-                          val tapRect = Rect(r)
-                          if (p != null) {
-                              val pr = Rect()
-                              p.getBoundsInScreen(pr)
-                              if (!pr.isEmpty && pr.width() < 480 && pr.height() < 480) {
-                                  tapRect.set(pr)
-                              }
-                          }
-                          out.add(TapStep(txt, tapRect.centerX(), tapRect.centerY(), defaultDelayMs))
-                      }
-                  }
-                  for (i in 0 until node.childCount) {
-                      collectCandidateItems(node.getChild(i), out, seen)
-                  }
-              }
-
-              private fun stopPicker() {
-                  isPickerActive = false
-                  handler.removeCallbacks(scanChipsRunnable)
+              private fun stopRecorder() {
+                  isRecorderActive = false
                   val wm = windowManager ?: return
-                  topBarView?.let { try { wm.removeView(it) } catch (_: Exception) {} }
-                  crosshairView?.let { try { wm.removeView(it) } catch (_: Exception) {} }
-                  topBarView = null
-                  crosshairView = null
-                  previewLabelView = null
-                  stepCountView = null
-                  quickChipsRow = null
+                  bottomBarView?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+                  bottomBarView = null
+                  statusTextView = null
+                  pathRowContainer = null
+                  saveBtnRef = null
+                  undoBtnRef = null
               }
 
               private fun returnToMainApp() {
@@ -2501,99 +2494,33 @@ jobs:
                   startActivity(intent)
               }
 
-              private fun captureCurrentCrosshairStep(): TapStep? {
-                  val cv = crosshairView ?: return null
-                  val loc = IntArray(2)
-                  cv.getLocationOnScreen(loc)
-                  val cx = (loc[0] + cv.width / 2).coerceAtLeast(1)
-                  val cy = (loc[1] + cv.height / 2).coerceAtLeast(1)
-                  val detected = detectLabelAt(cx, cy)
-                  return TapStep(text = detected, x = cx, y = cy, delayMs = defaultDelayMs)
-              }
+              // ==================== SMART GOAL-FIRST PAGE NAVIGATION ENGINE ====================
 
-              private fun updateTargetPreview() {
-                  val cv = crosshairView ?: return
-                  val loc = IntArray(2)
-                  cv.getLocationOnScreen(loc)
-                  val cx = (loc[0] + cv.width / 2).coerceAtLeast(1)
-                  val cy = (loc[1] + cv.height / 2).coerceAtLeast(1)
-                  val detected = detectLabelAt(cx, cy)
-                  previewLabelView?.setTextColor(UiKit.TEXT_PRIMARY)
-                  previewLabelView?.text = if (detected.isNotEmpty()) {
-                      "টার্গেট: \"$detected\" ($cx, $cy)"
-                  } else {
-                      "পজিশন: X=$cx, Y=$cy"
-                  }
-              }
-
-              private fun detectLabelAt(cx: Int, cy: Int): String {
-                  val root = rootInActiveWindow ?: return ""
-                  val deepest = findDeepestNodeAt(root, cx, cy) ?: return ""
-                  extractCleanText(deepest)?.let { return it }
-                  val parent = deepest.parent
-                  if (parent != null) {
-                      val pRect = Rect()
-                      parent.getBoundsInScreen(pRect)
-                      if (pRect.width() < 550 && pRect.height() < 550) {
-                          findFirstShortText(parent)?.let { return it }
-                      }
-                  }
-                  return ""
-              }
-
-              private fun findDeepestNodeAt(node: AccessibilityNodeInfo?, x: Int, y: Int): AccessibilityNodeInfo? {
-                  if (node == null) return null
-                  val rect = Rect()
-                  node.getBoundsInScreen(rect)
-                  if (!rect.contains(x, y)) return null
-                  var best: AccessibilityNodeInfo = node
-                  var bestArea = rect.width().toLong() * rect.height().toLong()
-                  for (i in 0 until node.childCount) {
-                      val child = node.getChild(i) ?: continue
-                      val candidate = findDeepestNodeAt(child, x, y)
-                      if (candidate != null) {
-                          val cRect = Rect()
-                          candidate.getBoundsInScreen(cRect)
-                          val area = cRect.width().toLong() * cRect.height().toLong()
-                          if (area > 0 && area <= bestArea) {
-                              best = candidate
-                              bestArea = area
-                          }
-                      }
-                  }
-                  return best
-              }
-
-              private fun extractCleanText(node: AccessibilityNodeInfo): String? {
-                  val t = node.text?.toString()?.trim()
-                  if (!t.isNullOrEmpty() && t.length <= 36) return t
-                  val d = node.contentDescription?.toString()?.trim()
-                  if (!d.isNullOrEmpty() && d.length <= 36) return d
-                  return null
-              }
-
-              private fun findFirstShortText(node: AccessibilityNodeInfo?): String? {
-                  if (node == null) return null
-                  extractCleanText(node)?.let { return it }
-                  for (i in 0 until node.childCount) {
-                      findFirstShortText(node.getChild(i))?.let { return it }
-                  }
-                  return null
-              }
-
-              fun runSteps(targetPkg: String, steps: List<TapStep>) {
+              fun runPagePath(targetPkg: String, steps: List<PageStep>, speedMode: Int = 0) {
                   if (steps.isEmpty()) return
                   handler.post {
+                      stopRecorder()
                       stopExecution()
-                      activeRunToken = System.currentTimeMillis()
                       execTargetPkg = targetPkg
                       execSteps = steps
-                      execIndex = 0
-                      execWindowReadyAt = 0L
+                      execSpeedMode = speedMode
+                      execMinStepIndex = 0
                       execStartedAt = System.currentTimeMillis()
+                      execNextAllowedAt = execStartedAt + stepDelayMs()
+                      execLastActionAt = execStartedAt
+                      execScrollForwardCount = 0
+                      execScrollBackwardCount = 0
+                      execBackAttempts = 0
+                      execLastWindowPkg = null
                       isExecuting = true
-                      handler.postDelayed(execTickRunnable, 110L)
+                      handler.postDelayed(execTickRunnable, 120L)
                   }
+              }
+
+              private fun stepDelayMs(): Long = when (execSpeedMode) {
+                  1 -> 420L
+                  2 -> 750L
+                  else -> 180L
               }
 
               private fun stopExecution() {
@@ -2601,137 +2528,261 @@ jobs:
                   handler.removeCallbacks(execTickRunnable)
               }
 
-              private fun tryExecuteCurrentStep() {
-                  if (!isExecuting || execIndex >= execSteps.size) {
+              private fun tryExecutePageNavigation() {
+                  if (!isExecuting || execMinStepIndex >= execSteps.size) {
                       stopExecution()
                       return
                   }
 
                   val now = System.currentTimeMillis()
-                  if (now - execStartedAt > 12_000L) {
+                  if (now - execStartedAt > 14_000L) {
                       stopExecution()
                       return
                   }
+                  if (now < execNextAllowedAt) return
 
                   val root = rootInActiveWindow ?: return
-                  val currentPkg = root.packageName?.toString()
+                  val currentPkg = root.packageName?.toString() ?: return
                   val targetPkg = execTargetPkg ?: return
 
-                  if (execIndex == 0 && currentPkg != targetPkg) {
+                  // If we haven't entered targetPkg yet, keep waiting
+                  if (currentPkg != targetPkg) {
+                      // If we already tapped the last step or left targetPkg after progress, we succeeded!
+                      if (execMinStepIndex > 0 && execLastWindowPkg == targetPkg) {
+                          stopExecution()
+                      }
                       return
                   }
+                  execLastWindowPkg = currentPkg
 
-                  if (execWindowReadyAt == 0L) {
-                      execWindowReadyAt = now
-                  }
-
-                  val elapsed = now - execWindowReadyAt
-                  val step = execSteps[execIndex]
-
-                  if (step.text.isNotBlank() && elapsed >= 200L) {
-                      val match = findNodeByText(root, step.text, exact = true)
-                          ?: findNodeByText(root, step.text, exact = false)
-                      if (match != null) {
-                          val tapRect = Rect()
-                          match.getBoundsInScreen(tapRect)
-                          val parent = match.parent
-                          if (parent != null) {
-                              val pr = Rect()
-                              parent.getBoundsInScreen(pr)
-                              if (!pr.isEmpty && pr.width() < 480 && pr.height() < 480) {
-                                  tapRect.set(pr)
+                  // GOAL-FIRST MATCHING:
+                  // Check from the FINAL target step backwards to execMinStepIndex.
+                  // Example: If path is [bKash -> L077] and Turbo Cloner Pro is ALREADY on the bKash list,
+                  // it finds "L077" immediately and NEVER accidentally clicks "bKash 560"!
+                  for (idx in execSteps.lastIndex downTo execMinStepIndex) {
+                      val step = execSteps[idx]
+                      val matchedNode = findMatchingNode(root, step)
+                      if (matchedNode != null) {
+                          val clicked = clickNodeSemantically(matchedNode)
+                          if (clicked) {
+                              execMinStepIndex = idx + 1
+                              execLastActionAt = now
+                              execScrollForwardCount = 0
+                              execScrollBackwardCount = 0
+                              execNextAllowedAt = now + (stepDelayMs() + 260L)
+                              if (execMinStepIndex >= execSteps.size) {
+                                  stopExecution()
                               }
-                          }
-                          if (!tapRect.isEmpty && tapRect.centerX() > 0 && tapRect.centerY() > 80) {
-                              advanceAndTap(tapRect.centerX(), tapRect.centerY())
                               return
                           }
                       }
                   }
 
-                  val waitTarget = step.delayMs.coerceAtLeast(350L)
-                  if (elapsed >= waitTarget) {
-                      if (step.x > 0 && step.y > 0) {
-                          advanceAndTap(step.x, step.y)
-                      } else {
-                          stopExecution()
+                  // Not visible on current screen yet — wait a brief moment for UI render before scrolling/back
+                  val idleMs = now - execLastActionAt
+                  val waitBeforeRecover = when (execSpeedMode) {
+                      1 -> 650L
+                      2 -> 950L
+                      else -> 480L
+                  }
+                  if (idleMs < waitBeforeRecover) return
+
+                  // Recovery 1: Scroll down the list (e.g. account #25 in a long list)
+                  val scrollable = findScrollableNode(root)
+                  if (scrollable != null) {
+                      if (execScrollForwardCount < 8) {
+                          if (scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+                              execScrollForwardCount++
+                              execLastActionAt = now
+                              execNextAllowedAt = now + 420L
+                              return
+                          } else {
+                              execScrollForwardCount = 8 // reached bottom
+                          }
+                      }
+                      if (execScrollBackwardCount < 8) {
+                          if (scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) {
+                              execScrollBackwardCount++
+                              execLastActionAt = now
+                              execNextAllowedAt = now + 420L
+                              return
+                          } else {
+                              execScrollBackwardCount = 8 // reached top
+                          }
                       }
                   }
-              }
 
-              private fun advanceAndTap(x: Int, y: Int) {
-                  val nextIdx = execIndex + 1
-                  execIndex = nextIdx
-                  execWindowReadyAt = System.currentTimeMillis() + 550L
-                  if (nextIdx >= execSteps.size) {
-                      stopExecution()
+                  // Recovery 2: If stuck on a WRONG inner screen (e.g. Nagad list when opening bKash -> L077),
+                  // press Back once to return to the cloner's main screen!
+                  if (execMinStepIndex == 0 && execBackAttempts < 2 && hasBackNavigationCue(root)) {
+                      execBackAttempts++
+                      execScrollForwardCount = 0
+                      execScrollBackwardCount = 0
+                      execLastActionAt = now
+                      execNextAllowedAt = now + 520L
+                      performGlobalAction(GLOBAL_ACTION_BACK)
                   }
-                  performGestureTap(x, y)
               }
 
-              private fun performGestureTap(x: Int, y: Int): Boolean {
-                  val safeX = x.coerceAtLeast(1).toFloat()
-                  val safeY = y.coerceAtLeast(1).toFloat()
-                  val path = Path().apply { moveTo(safeX, safeY) }
-                  val stroke = GestureDescription.StrokeDescription(path, 0L, 65L)
-                  val gesture = GestureDescription.Builder().addStroke(stroke).build()
-                  return dispatchGesture(gesture, null, null)
+              private fun hasBackNavigationCue(root: AccessibilityNodeInfo): Boolean {
+                  val screenW = resources.displayMetrics.widthPixels
+                  return findBackButton(root, screenW)
               }
 
-              private fun findNodeByText(
+              private fun findBackButton(node: AccessibilityNodeInfo?, screenW: Int): Boolean {
+                  if (node == null) return false
+                  val desc = node.contentDescription?.toString()?.lowercase() ?: ""
+                  if (desc.contains("back") || desc.contains("navigate up") || desc.contains("পূর্ব")) {
+                      return true
+                  }
+                  val r = Rect()
+                  node.getBoundsInScreen(r)
+                  if (node.isClickable && r.left < screenW / 5 && r.top < 260 && r.width() in 30..200 && r.height() in 30..200) {
+                      val txt = node.text?.toString()?.trim() ?: ""
+                      if (txt.isEmpty()) return true
+                  }
+                  for (i in 0 until node.childCount) {
+                      if (findBackButton(node.getChild(i), screenW)) return true
+                  }
+                  return false
+              }
+
+              private fun findMatchingNode(root: AccessibilityNodeInfo, step: PageStep): AccessibilityNodeInfo? {
+                  // Priority 1: Exact match on label + matching row subLabel (prevents "bKash" ever hitting "bKash 560")
+                  if (step.label.isNotEmpty() && step.subLabel.isNotEmpty()) {
+                      findNodeExactWithSibling(root, step.label, step.subLabel)?.let { return it }
+                      // Also exact match on package-like subLabel directly (e.g. "com.bKash.customerapp")
+                      findNodeByExactText(root, step.subLabel)?.let { return it }
+                  }
+
+                  // Priority 2: Exact match on label (case-insensitive)
+                  if (step.label.isNotEmpty()) {
+                      findNodeByExactText(root, step.label)?.let { return it }
+                  }
+
+                  // Priority 3: View ID fallback (for icon-only buttons)
+                  if (step.viewId.isNotEmpty()) {
+                      val byId = root.findAccessibilityNodeInfosByViewId(step.viewId)
+                      if (!byId.isNullOrEmpty()) return byId.first()
+                  }
+
+                  // Priority 4: Partial match ONLY for manually typed steps (exactOnly = false)
+                  if (!step.exactOnly && step.label.isNotEmpty()) {
+                      findNodeByContainsText(root, step.label)?.let { return it }
+                  }
+
+                  return null
+              }
+
+              private fun findNodeExactWithSibling(
                   node: AccessibilityNodeInfo?,
-                  query: String,
-                  exact: Boolean
+                  label: String,
+                  subLabel: String
               ): AccessibilityNodeInfo? {
                   if (node == null) return null
-                  val text = node.text?.toString()?.trim()
-                  val desc = node.contentDescription?.toString()?.trim()
-                  val matches = if (exact) {
-                      text.equals(query, ignoreCase = true) || desc.equals(query, ignoreCase = true)
-                  } else {
-                      (text != null && text.contains(query, ignoreCase = true)) ||
-                          (desc != null && desc.contains(query, ignoreCase = true))
+                  val t = node.text?.toString()?.trim()
+                  val d = node.contentDescription?.toString()?.trim()
+                  if (t.equals(label, ignoreCase = true) || d.equals(label, ignoreCase = true)) {
+                      var p = node.parent
+                      var depth = 0
+                      while (p != null && depth < 3) {
+                          val pr = Rect()
+                          p.getBoundsInScreen(pr)
+                          if (!pr.isEmpty && pr.height() < 460 && containsExactText(p, subLabel)) {
+                              return node
+                          }
+                          p = p.parent
+                          depth++
+                      }
                   }
-                  if (matches) return node
                   for (i in 0 until node.childCount) {
-                      findNodeByText(node.getChild(i), query, exact)?.let { return it }
+                      findNodeExactWithSibling(node.getChild(i), label, subLabel)?.let { return it }
                   }
                   return null
               }
 
-              private class CrosshairView(context: Context) : View(context) {
-                  private val outerRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.parseColor("#818CF8")
-                      style = Paint.Style.STROKE
-                      strokeWidth = 6f
+              private fun containsExactText(node: AccessibilityNodeInfo?, query: String): Boolean {
+                  if (node == null) return false
+                  val t = node.text?.toString()?.trim()
+                  val d = node.contentDescription?.toString()?.trim()
+                  if (t.equals(query, ignoreCase = true) || d.equals(query, ignoreCase = true)) return true
+                  for (i in 0 until node.childCount) {
+                      if (containsExactText(node.getChild(i), query)) return true
                   }
-                  private val haloFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.parseColor("#246366F1")
-                      style = Paint.Style.FILL
+                  return false
+              }
+
+              private fun findNodeByExactText(node: AccessibilityNodeInfo?, query: String): AccessibilityNodeInfo? {
+                  if (node == null) return null
+                  val t = node.text?.toString()?.trim()
+                  val d = node.contentDescription?.toString()?.trim()
+                  if (t.equals(query, ignoreCase = true) || d.equals(query, ignoreCase = true)) {
+                      val r = Rect()
+                      node.getBoundsInScreen(r)
+                      if (!r.isEmpty && r.bottom > 80) return node
                   }
-                  private val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.parseColor("#CCFFFFFF")
-                      strokeWidth = 2.5f
-                      strokeCap = Paint.Cap.ROUND
+                  for (i in 0 until node.childCount) {
+                      findNodeByExactText(node.getChild(i), query)?.let { return it }
                   }
-                  private val centerDot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                      color = Color.parseColor("#38BDF8")
-                      style = Paint.Style.FILL
+                  return null
+              }
+
+              private fun findNodeByContainsText(node: AccessibilityNodeInfo?, query: String): AccessibilityNodeInfo? {
+                  if (node == null) return null
+                  val t = node.text?.toString()?.trim()
+                  val d = node.contentDescription?.toString()?.trim()
+                  if ((t != null && t.contains(query, ignoreCase = true)) ||
+                      (d != null && d.contains(query, ignoreCase = true))) {
+                      val r = Rect()
+                      node.getBoundsInScreen(r)
+                      if (!r.isEmpty && r.bottom > 80) return node
+                  }
+                  for (i in 0 until node.childCount) {
+                      findNodeByContainsText(node.getChild(i), query)?.let { return it }
+                  }
+                  return null
+              }
+
+              private fun findScrollableNode(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+                  if (node == null) return null
+                  if (node.isScrollable) return node
+                  for (i in 0 until node.childCount) {
+                      findScrollableNode(node.getChild(i))?.let { return it }
+                  }
+                  return null
+              }
+
+              // Clicks the live semantic UI element — prefers native ACTION_CLICK, falls back to LIVE element bounds
+              private fun clickNodeSemantically(node: AccessibilityNodeInfo): Boolean {
+                  val screenH = resources.displayMetrics.heightPixels
+                  var current: AccessibilityNodeInfo? = node
+                  var depth = 0
+                  while (current != null && depth < 5) {
+                      if (current.isClickable) {
+                          val r = Rect()
+                          current.getBoundsInScreen(r)
+                          if (!r.isEmpty && r.height() < (screenH * 0.45f)) {
+                              if (current.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                                  return true
+                              }
+                          }
+                      }
+                      current = current.parent
+                      depth++
                   }
 
-                  override fun onDraw(canvas: Canvas) {
-                      super.onDraw(canvas)
-                      val cx = width / 2f
-                      val cy = height / 2f
-                      val r = (minOf(width, height) / 2f) - 8f
-                      canvas.drawCircle(cx, cy, r, haloFill)
-                      canvas.drawCircle(cx, cy, r, outerRing)
-                      canvas.drawLine(cx - r * 0.72f, cy, cx - 12f, cy, axisPaint)
-                      canvas.drawLine(cx + 12f, cy, cx + r * 0.72f, cy, axisPaint)
-                      canvas.drawLine(cx, cy - r * 0.72f, cx, cy - 12f, axisPaint)
-                      canvas.drawLine(cx, cy + 12f, cx, cy + r * 0.72f, axisPaint)
-                      canvas.drawCircle(cx, cy, 6.5f, centerDot)
+                  // Fallback: tap the LIVE center of this matched element on screen right now
+                  val rect = Rect()
+                  node.getBoundsInScreen(rect)
+                  if (!rect.isEmpty && rect.centerX() > 0 && rect.centerY() > 80) {
+                      val path = Path().apply {
+                          moveTo(rect.centerX().toFloat(), rect.centerY().toFloat())
+                      }
+                      val stroke = GestureDescription.StrokeDescription(path, 0L, 65L)
+                      val gesture = GestureDescription.Builder().addStroke(stroke).build()
+                      return dispatchGesture(gesture, null, null)
                   }
+                  return false
               }
           }
           EOF
@@ -2753,16 +2804,18 @@ jobs:
                   val shortcutId = intent.getStringExtra("shortcut_id")
                   var targetPkg = intent.getStringExtra("target_pkg")
                   var steps = JsonCodec.stepsFromJson(intent.getStringExtra("steps_json"))
+                  var speedMode = intent.getIntExtra("speed_mode", 0)
 
                   if (!shortcutId.isNullOrEmpty() && (targetPkg.isNullOrEmpty() || steps.isEmpty())) {
                       ShortcutStore.findById(this, shortcutId)?.let { saved ->
                           targetPkg = saved.targetPackage
                           steps = saved.steps
+                          speedMode = saved.speedMode
                       }
                   }
 
                   if (targetPkg.isNullOrEmpty() || steps.isEmpty()) {
-                      Toast.makeText(this, "শর্টকাট ডেটা পাওয়া যায়নি", Toast.LENGTH_SHORT).show()
+                      Toast.makeText(this, "শর্টকাট পেজ পাওয়া যায়নি", Toast.LENGTH_SHORT).show()
                       finish()
                       return
                   }
@@ -2771,7 +2824,7 @@ jobs:
                   if (service == null) {
                       Toast.makeText(
                           this,
-                          "প্রথমে Settings থেকে Cloner Auto Shortcut চালু করুন",
+                          "প্রথমে Settings থেকে Cloner Page Shortcut চালু করুন",
                           Toast.LENGTH_LONG
                       ).show()
                       startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
@@ -2788,7 +2841,7 @@ jobs:
                       return
                   }
 
-                  service.runSteps(targetPkg!!, steps)
+                  service.runPagePath(targetPkg!!, steps, speedMode)
                   launchIntent.addFlags(
                       Intent.FLAG_ACTIVITY_NEW_TASK or
                           Intent.FLAG_ACTIVITY_CLEAR_TOP or
@@ -2828,9 +2881,9 @@ jobs:
 
               private var allApps: List<AppEntry> = emptyList()
               private var selectedApp: AppEntry? = null
-              private var currentSteps: MutableList<TapStep> = mutableListOf()
+              private var currentSteps: MutableList<PageStep> = mutableListOf()
               private var customIconBitmap: Bitmap? = null
-              private var selectedDelayMs: Long = 800L
+              private var selectedSpeedMode: Int = 0 // 0=Fast, 1=Normal, 2=Slow
               private var activeTabIndex = 0
 
               private lateinit var rootView: View
@@ -2849,10 +2902,10 @@ jobs:
               private lateinit var selectedAppIcon: ImageView
               private lateinit var selectedAppName: TextView
               private lateinit var selectedAppPkg: TextView
-              private lateinit var stepsSummaryText: TextView
+              private lateinit var stepsPillsRow: LinearLayout
               private lateinit var stepsSummaryBox: LinearLayout
               private lateinit var clearStepsBtn: View
-              private lateinit var manualTextInput: EditText
+              private lateinit var manualPathInput: EditText
               private lateinit var shortcutNameInput: EditText
               private lateinit var shortcutIconPreview: ImageView
               private lateinit var savedListContainer: LinearLayout
@@ -2891,6 +2944,9 @@ jobs:
                   val root = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       setPadding(dp(18), dp(18), dp(18), dp(36))
+                      // Prevents EditTexts from auto-focusing and popping up the keyboard on resume
+                      isFocusable = true
+                      isFocusableInTouchMode = true
                   }
                   rootView = root
 
@@ -2900,7 +2956,7 @@ jobs:
 
                   createContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                   val card1 = buildAppPickerCard()
-                  val card2 = buildTargetPickerCard()
+                  val card2 = buildPagePickerCard()
                   val card3 = buildIdentityCard()
                   createContainer.addView(card1)
                   createContainer.addView(UiKit.vSpace(this, 14))
@@ -2926,6 +2982,7 @@ jobs:
 
                   scrollView.addView(root)
                   setContentView(scrollView)
+                  root.requestFocus()
 
                   UiKit.staggerReveal(this, listOf(header, status, tabs, card1, card2, card3))
 
@@ -2935,6 +2992,7 @@ jobs:
 
               override fun onResume() {
                   super.onResume()
+                  rootView.requestFocus()
                   refreshAccessibilityStatus()
 
                   val picked = ShortcutStore.pendingSteps
@@ -2947,10 +3005,10 @@ jobs:
                       ShortcutStore.pendingAutoTitle = null
                       if (!autoName.isNullOrBlank()) {
                           shortcutNameInput.setText(autoName)
-                          autoMatchPresetIcon(autoName)
                       }
-                      updateStepsSummaryUi()
-                      showMessage("টার্গেট সিলেক্ট হয়েছে — এখন টেস্ট বা যোগ করুন")
+                      autoMatchPresetIconFromSteps(currentSteps)
+                      updateStepsPreviewUi()
+                      showMessage("পেজ সেভ হয়েছে — এখন টেস্ট বা হোম স্ক্রিনে যোগ করুন")
                   }
               }
 
@@ -2989,7 +3047,7 @@ jobs:
                       letterSpacing = -0.02f
                   })
                   titleRow.addView(TextView(this).apply {
-                      text = "PRO"
+                      text = "PAGE"
                       textSize = 9.5f
                       setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
                       setTextColor(UiKit.ACCENT_TEXT)
@@ -3003,7 +3061,7 @@ jobs:
 
                   titleCol.addView(titleRow)
                   titleCol.addView(TextView(this).apply {
-                      text = "ডিরেক্ট শর্টকাট ও আইকন স্টুডিও"
+                      text = "ডিরেক্ট পেজ শর্টকাট ও আইকন স্টুডিও"
                       textSize = 12f
                       setTextColor(UiKit.TEXT_SECONDARY)
                       setPadding(0, dp(2), 0, 0)
@@ -3040,13 +3098,13 @@ jobs:
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
                   statusTitleText = TextView(this).apply {
-                      text = "অটো-ট্যাপ সার্ভিস বন্ধ আছে"
+                      text = "পেজ নেভিগেশন সার্ভিস বন্ধ"
                       textSize = 13.5f
                       setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
                       setTextColor(UiKit.TEXT_PRIMARY)
                   }
                   statusSubText = TextView(this).apply {
-                      text = "শর্টকাট চালানোর জন্য Accessibility চালু করুন"
+                      text = "ডিরেক্ট পেজ খুলতে Accessibility চালু করুন"
                       textSize = 11.5f
                       setTextColor(UiKit.TEXT_SECONDARY)
                       setPadding(0, dp(1), 0, 0)
@@ -3170,7 +3228,7 @@ jobs:
 
               private fun buildAppPickerCard(): View {
                   val card = makeCard()
-                  card.addView(UiKit.stepHeader(this, "১", "মূল ক্লোনার অ্যাপ নির্বাচন"))
+                  card.addView(UiKit.stepHeader(this, "১", "মূল অ্যাপ নির্বাচন"))
 
                   val pickerBox = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
@@ -3206,7 +3264,7 @@ jobs:
                       maxLines = 1
                   }
                   selectedAppPkg = TextView(this).apply {
-                      text = "ট্যাপ করে ফোনের যেকোনো অ্যাপ বাছুন"
+                      text = "ট্যাপ করে যেকোনো অ্যাপ বাছুন"
                       textSize = 11.5f
                       setTextColor(UiKit.TEXT_SECONDARY)
                       maxLines = 1
@@ -3223,14 +3281,14 @@ jobs:
                   return card
               }
 
-              private fun buildTargetPickerCard(): View {
+              private fun buildPagePickerCard(): View {
                   val card = makeCard()
-                  card.addView(UiKit.stepHeader(this, "২", "ভেতরের ক্লোন অ্যাপ বা পেজ"))
+                  card.addView(UiKit.stepHeader(this, "২", "ডিরেক্ট পেজ সেট করুন (ক্রসহেয়ার ছাড়াই)"))
 
-                  val pickBtn = UiKit.primaryButton(this, "অ্যাপের ভেতর থেকে টার্গেট ধরুন", R.drawable.ic_vec_target) {
-                      startVisualPicker()
+                  val recordBtn = UiKit.primaryButton(this, "অ্যাপে গিয়ে পেজ সিলেক্ট করুন", R.drawable.ic_vec_record) {
+                      startPageRecorder()
                   }
-                  card.addView(pickBtn)
+                  card.addView(recordBtn)
                   card.addView(UiKit.vSpace(this, 10))
 
                   stepsSummaryBox = LinearLayout(this).apply {
@@ -3239,49 +3297,54 @@ jobs:
                       setPadding(dp(12), dp(11), dp(10), dp(11))
                       background = UiKit.shape(this@MainActivity, UiKit.CARD_INNER, 14f, UiKit.STROKE)
                   }
-                  stepsSummaryText = TextView(this).apply {
-                      text = "উপরের বাটনে চেপে ক্লোনার খুলে সরাসরি আপনার ক্লোন অ্যাপে ট্যাপ করুন"
-                      textSize = 12f
-                      setTextColor(UiKit.TEXT_SECONDARY)
+
+                  val pillsScroll = HorizontalScrollView(this).apply {
+                      isHorizontalScrollBarEnabled = false
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
+                  stepsPillsRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                  }
+                  pillsScroll.addView(stepsPillsRow)
+
                   clearStepsBtn = UiKit.iconButton(
                       this, R.drawable.ic_vec_trash, UiKit.DANGER, UiKit.DANGER_SOFT, null, 34, 16
                   ) {
                       currentSteps.clear()
-                      updateStepsSummaryUi()
+                      updateStepsPreviewUi()
                   }.apply { visibility = View.GONE }
 
-                  stepsSummaryBox.addView(stepsSummaryText)
+                  stepsSummaryBox.addView(pillsScroll)
                   stepsSummaryBox.addView(clearStepsBtn)
                   card.addView(stepsSummaryBox)
                   card.addView(UiKit.vSpace(this, 12))
 
                   card.addView(TextView(this).apply {
-                      text = "ট্যাপ স্পিড (নাম মিললে ০.২ সেকেন্ডেই খুলবে)"
+                      text = "পেজ খোলার গতি"
                       textSize = 11.5f
                       setTextColor(UiKit.TEXT_MUTED)
                       setPadding(dp(2), 0, 0, dp(6))
                   })
 
-                  val delayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                  val delays = listOf(400L to "দ্রুত", 800L to "০.৮ সে.", 1400L to "১.৪ সে.", 2200L to "২.২ সে.")
-                  val delayBtns = mutableListOf<TextView>()
+                  val speedRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  val speeds = listOf(0 to "দ্রুত", 1 to "স্বাভাবিক", 2 to "ধীর")
+                  val speedBtns = mutableListOf<TextView>()
 
-                  fun refreshDelayChips() {
-                      delays.forEachIndexed { idx, pair ->
-                          val active = pair.first == selectedDelayMs
-                          delayBtns[idx].background = UiKit.rippleSurface(
+                  fun refreshSpeedChips() {
+                      speeds.forEachIndexed { idx, pair ->
+                          val active = pair.first == selectedSpeedMode
+                          speedBtns[idx].background = UiKit.rippleSurface(
                               this,
                               if (active) UiKit.ACCENT_SOFT else UiKit.CARD_INNER,
                               12f,
                               if (active) UiKit.ACCENT else UiKit.STROKE
                           )
-                          delayBtns[idx].setTextColor(if (active) UiKit.ACCENT_TEXT else UiKit.TEXT_SECONDARY)
+                          speedBtns[idx].setTextColor(if (active) UiKit.ACCENT_TEXT else UiKit.TEXT_SECONDARY)
                       }
                   }
 
-                  delays.forEachIndexed { idx, pair ->
+                  speeds.forEachIndexed { idx, pair ->
                       val chip = TextView(this).apply {
                           text = pair.second
                           textSize = 12f
@@ -3289,24 +3352,25 @@ jobs:
                           gravity = Gravity.CENTER
                           setPadding(dp(6), dp(9), dp(6), dp(9))
                           layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                              if (idx < delays.size - 1) marginEnd = dp(6)
+                              if (idx < speeds.size - 1) marginEnd = dp(6)
                           }
                           setOnClickListener {
-                              selectedDelayMs = pair.first
-                              currentSteps = currentSteps.map { it.copy(delayMs = selectedDelayMs) }.toMutableList()
-                              refreshDelayChips()
+                              selectedSpeedMode = pair.first
+                              refreshSpeedChips()
                           }
                       }
                       UiKit.attachSpringPress(chip)
-                      delayBtns.add(chip)
-                      delayRow.addView(chip)
+                      speedBtns.add(chip)
+                      speedRow.addView(chip)
                   }
-                  refreshDelayChips()
-                  card.addView(delayRow)
+                  refreshSpeedChips()
+                  card.addView(speedRow)
                   card.addView(UiKit.vSpace(this, 10))
 
-                  manualTextInput = makeCleanEditText("বিকল্প: ক্লোন অ্যাপের নাম লিখুন (যেমন: Instagram)")
-                  card.addView(manualTextInput)
+                  manualPathInput = makeCleanEditText("বিকল্প: পেজের নাম লিখুন (যেমন: bKash > L077)")
+                  card.addView(manualPathInput)
+
+                  updateStepsPreviewUi()
                   return card
               }
 
@@ -3345,7 +3409,7 @@ jobs:
                   previewWrap.addView(shortcutIconPreview)
                   previewWrap.addView(editBadge)
 
-                  shortcutNameInput = makeCleanEditText("শর্টকাটের নাম (যেমন: Instagram)").apply {
+                  shortcutNameInput = makeCleanEditText("শর্টকাটের নাম (যেমন: L077)").apply {
                       layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                   }
 
@@ -3425,8 +3489,8 @@ jobs:
                   val enabled = ClonerAccessibilityService.instance != null
                   if (enabled) {
                       setPulseColor(UiKit.SUCCESS)
-                      statusTitleText.text = "অটো-ট্যাপ সার্ভিস সক্রিয়"
-                      statusSubText.text = "ওয়ান-ট্যাপ শর্টকাট প্রস্তুত আছে"
+                      statusTitleText.text = "পেজ নেভিগেশন সক্রিয়"
+                      statusSubText.text = "ডিরেক্ট পেজ শর্টকাট প্রস্তুত আছে"
                       statusActionBtn.text = "সেটিংস"
                       statusActionBtn.setTextColor(UiKit.SUCCESS)
                       statusActionBtn.background = UiKit.rippleSurface(this, UiKit.SUCCESS_SOFT, 12f, Color.parseColor("#4410B981"))
@@ -3434,7 +3498,7 @@ jobs:
                   } else {
                       setPulseColor(UiKit.DANGER)
                       statusTitleText.text = "Accessibility সার্ভিস বন্ধ"
-                      statusSubText.text = "চালু না করলে অটো-ট্যাপ কাজ করবে না"
+                      statusSubText.text = "ডিরেক্ট পেজ খুলতে সার্ভিসটি চালু করুন"
                       statusActionBtn.text = "চালু করুন"
                       statusActionBtn.setTextColor(Color.WHITE)
                       statusActionBtn.background = UiKit.rippleSurface(this, UiKit.DANGER, 12f)
@@ -3461,8 +3525,8 @@ jobs:
                       runOnUiThread {
                           allApps = entries
                           val defaultApp = entries.firstOrNull {
-                              it.label.contains("clone", ignoreCase = true) ||
-                                  it.label.contains("turbo", ignoreCase = true)
+                              it.label.contains("turbo", ignoreCase = true) ||
+                                  it.label.contains("clone", ignoreCase = true)
                           } ?: entries.firstOrNull()
                           if (defaultApp != null) applySelectedApp(defaultApp)
                       }
@@ -3609,7 +3673,7 @@ jobs:
                   listView.setOnItemClickListener { _, _, position, _ ->
                       applySelectedApp(filtered[position])
                       currentSteps.clear()
-                      updateStepsSummaryUi()
+                      updateStepsPreviewUi()
                       sheet.dismiss()
                   }
 
@@ -3623,10 +3687,10 @@ jobs:
                   sheet.show()
               }
 
-              private fun autoMatchPresetIcon(name: String) {
-                  val lower = name.lowercase()
+              private fun autoMatchPresetIconFromSteps(steps: List<PageStep>) {
+                  val combined = steps.joinToString(" ") { "${it.label} ${it.subLabel}" }.lowercase()
                   val match = IconCatalog.presets.firstOrNull {
-                      lower.contains(it.label.lowercase()) || lower.contains(it.id)
+                      combined.contains(it.label.lowercase()) || combined.contains(it.id)
                   }
                   if (match != null) {
                       customIconBitmap = IconRenderer.render(IconConfig(preset = match, shape = IconShape.ROUNDED), 256)
@@ -3634,7 +3698,7 @@ jobs:
                   }
               }
 
-              private fun startVisualPicker() {
+              private fun startPageRecorder() {
                   val app = selectedApp ?: return
                   val service = ClonerAccessibilityService.instance
                   if (service == null) {
@@ -3642,32 +3706,59 @@ jobs:
                       startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                       return
                   }
-                  service.startPicker(app.packageName, selectedDelayMs)
+                  service.startPageRecorder(app.packageName)
               }
 
-              private fun updateStepsSummaryUi() {
+              private fun updateStepsPreviewUi() {
+                  stepsPillsRow.removeAllViews()
                   if (currentSteps.isEmpty()) {
-                      stepsSummaryText.text = "উপরের বাটনে চেপে ক্লোনার খুলে সরাসরি আপনার ক্লোন অ্যাপে ট্যাপ করুন"
-                      stepsSummaryText.setTextColor(UiKit.TEXT_SECONDARY)
+                      stepsPillsRow.addView(TextView(this).apply {
+                          text = "উপরের বাটনে চেপে অ্যাপে ঢুকে স্বাভাবিকভাবে পেজ সিলেক্ট করুন"
+                          textSize = 12f
+                          setTextColor(UiKit.TEXT_SECONDARY)
+                      })
                       stepsSummaryBox.background = UiKit.shape(this, UiKit.CARD_INNER, 14f, UiKit.STROKE)
                       clearStepsBtn.visibility = View.GONE
-                  } else {
-                      val lines = currentSteps.mapIndexed { idx, step ->
-                          val labelPart = if (step.text.isNotEmpty()) "\"${step.text}\"" else "পজিশন"
-                          "ধাপ ${idx + 1}: $labelPart  (${step.x}, ${step.y})"
+                      return
+                  }
+
+                  stepsSummaryBox.background = UiKit.shape(this, UiKit.SUCCESS_SOFT, 14f, Color.parseColor("#4410B981"))
+                  clearStepsBtn.visibility = View.VISIBLE
+
+                  currentSteps.forEachIndexed { idx, step ->
+                      if (idx > 0) {
+                          stepsPillsRow.addView(UiKit.vectorIcon(this, R.drawable.ic_vec_chevron_right, 15, UiKit.TEXT_MUTED).apply {
+                              (layoutParams as LinearLayout.LayoutParams).apply {
+                                  marginStart = dp(4)
+                                  marginEnd = dp(4)
+                              }
+                          })
                       }
-                      stepsSummaryText.text = lines.joinToString("\n")
-                      stepsSummaryText.setTextColor(UiKit.SUCCESS)
-                      stepsSummaryBox.background = UiKit.shape(this, UiKit.SUCCESS_SOFT, 14f, Color.parseColor("#4410B981"))
-                      clearStepsBtn.visibility = View.VISIBLE
+                      val isLast = idx == currentSteps.lastIndex
+                      stepsPillsRow.addView(TextView(this).apply {
+                          text = step.label.ifEmpty { step.subLabel.ifEmpty { "পেজ" } }
+                          textSize = 12f
+                          setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
+                          setTextColor(if (isLast) UiKit.SUCCESS else UiKit.TEXT_PRIMARY)
+                          setPadding(dp(10), dp(5), dp(10), dp(5))
+                          background = UiKit.shape(
+                              this@MainActivity,
+                              if (isLast) UiKit.CARD else UiKit.ELEVATED,
+                              10f,
+                              if (isLast) Color.parseColor("#5510B981") else UiKit.STROKE
+                          )
+                      })
                   }
               }
 
-              private fun resolveEffectiveSteps(): List<TapStep> {
+              private fun resolveEffectiveSteps(): List<PageStep> {
                   if (currentSteps.isNotEmpty()) return currentSteps.toList()
-                  val manual = manualTextInput.text.toString().trim()
-                  if (manual.isNotEmpty()) {
-                      return listOf(TapStep(text = manual, x = 0, y = 0, delayMs = selectedDelayMs))
+                  val rawManual = manualPathInput.text.toString().trim()
+                  if (rawManual.isNotEmpty()) {
+                      return rawManual.split(">")
+                          .map { it.trim() }
+                          .filter { it.isNotEmpty() }
+                          .map { PageStep(label = it, exactOnly = false) }
                   }
                   return emptyList()
               }
@@ -3676,12 +3767,13 @@ jobs:
                   val app = selectedApp ?: return
                   val steps = resolveEffectiveSteps()
                   if (steps.isEmpty()) {
-                      showMessage("আগে ২ নম্বর থেকে টার্গেট সিলেক্ট করুন")
+                      showMessage("আগে ২ নম্বর থেকে পেজ সিলেক্ট করুন")
                       return
                   }
                   startActivity(Intent(this, LaunchActivity::class.java).apply {
                       putExtra("target_pkg", app.packageName)
                       putExtra("steps_json", JsonCodec.stepsToJson(steps))
+                      putExtra("speed_mode", selectedSpeedMode)
                   })
               }
 
@@ -3689,12 +3781,12 @@ jobs:
                   val app = selectedApp ?: return
                   val steps = resolveEffectiveSteps()
                   if (steps.isEmpty()) {
-                      showMessage("২ নম্বর থেকে ভেতরের ক্লোন অ্যাপ সিলেক্ট করুন")
+                      showMessage("২ নম্বর থেকে পেজ সিলেক্ট করুন")
                       return
                   }
 
                   val title = shortcutNameInput.text.toString().trim().ifEmpty {
-                      steps.lastOrNull { it.text.isNotEmpty() }?.text ?: "${app.label} Shortcut"
+                      steps.lastOrNull { it.label.isNotEmpty() }?.label ?: "${app.label} Page"
                   }
 
                   val saved = SavedShortcut(
@@ -3702,7 +3794,8 @@ jobs:
                       title = title,
                       targetPackage = app.packageName,
                       targetAppLabel = app.label,
-                      steps = steps
+                      steps = steps,
+                      speedMode = selectedSpeedMode
                   )
 
                   val finalIcon = customIconBitmap ?: try {
@@ -3729,10 +3822,11 @@ jobs:
                   }
 
                   val launchIntent = Intent(this, LaunchActivity::class.java).apply {
-                      action = "com.example.clonershortcut.RUN_SHORTCUT"
+                      action = "com.example.clonershortcut.RUN_PAGE"
                       putExtra("shortcut_id", shortcut.id)
                       putExtra("target_pkg", shortcut.targetPackage)
                       putExtra("steps_json", JsonCodec.stepsToJson(shortcut.steps))
+                      putExtra("speed_mode", shortcut.speedMode)
                   }
 
                   val bmp = bmpOverride ?: ShortcutStore.loadIcon(this, shortcut.id) ?: try {
@@ -3776,14 +3870,14 @@ jobs:
                       })
                       emptyCard.addView(iconCircle)
                       emptyCard.addView(TextView(this).apply {
-                          text = "কোনো শর্টকাট সংরক্ষিত নেই"
+                          text = "কোনো পেজ শর্টকাট সংরক্ষিত নেই"
                           textSize = 15.5f
                           setTypeface(Typeface.SANS_SERIF, Typeface.BOLD)
                           setTextColor(UiKit.TEXT_PRIMARY)
                           setPadding(0, dp(16), 0, dp(4))
                       })
                       emptyCard.addView(TextView(this).apply {
-                          text = "নতুন তৈরি ট্যাব থেকে আপনার পছন্দের ক্লোন অ্যাপের শর্টকাট বানিয়ে নিন"
+                          text = "নতুন তৈরি ট্যাব থেকে সরাসরি পেজ সিলেক্ট করে শর্টকাট বানিয়ে নিন"
                           textSize = 12.5f
                           setTextColor(UiKit.TEXT_SECONDARY)
                           gravity = Gravity.CENTER
@@ -3836,8 +3930,9 @@ jobs:
                           setTextColor(UiKit.TEXT_PRIMARY)
                           maxLines = 1
                       })
+                      val pathSummary = item.steps.joinToString(" › ") { it.label.ifEmpty { it.subLabel } }
                       infoCol.addView(TextView(this).apply {
-                          text = "${item.targetAppLabel} • ${item.steps.size} ধাপ"
+                          text = "${item.targetAppLabel} • $pathSummary"
                           textSize = 11.5f
                           setTextColor(UiKit.TEXT_SECONDARY)
                           maxLines = 1
@@ -3928,5 +4023,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ClonerShortcut-Pro-APK
+          name: ClonerShortcut-v5-APK
           path: app/build/outputs/apk/debug/app-debug.apk
